@@ -1,7 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-const R = '/srv';
+const R = '/tmp/srv';
 fs.mkdirSync(R, { recursive: true });
 const B = 'https://api.github.com/repos/MariaAuer3/essensplaner/contents/';
 for (const f of ['index.html', 'sw.js', 'manifest.webmanifest']) { const x = await fetch(B + f + '?ref=main', { headers: { Accept: 'application/vnd.github.raw', 'User-Agent': 'essensplaner' } }); if (!x.ok) throw new Error('Laden fehlgeschlagen: ' + f); fs.writeFileSync(R + '/' + f, Buffer.from(await x.arrayBuffer())); }
@@ -19,12 +19,23 @@ function icon(s) {
 }
 fs.writeFileSync(R + '/icon-192.png', icon(192));
 fs.writeFileSync(R + '/icon-512.png', icon(512));
-const T = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', png: 'image/png' };
+fs.writeFileSync(R + '/robots.txt', 'User-agent: *\nDisallow: /\n');
+const H = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'Strict-Transport-Security': 'max-age=31536000',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'Cross-Origin-Opener-Policy': 'same-origin'
+};
+const T = { txt: 'text/plain; charset=utf-8', html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', png: 'image/png' };
 http.createServer((q, r) => {
   let p = q.url.split('?')[0];
   if (p === '/') p = '/index.html';
   const f = R + p;
-  if (!/^\/[a-z0-9.-]+$/.test(p) || !fs.existsSync(f)) { r.writeHead(404); r.end('nicht gefunden'); return; }
-  r.writeHead(200, { 'Content-Type': T[p.split('.').pop()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405, H); r.end(); return; }
+  if (!/^\/[a-z0-9.-]+$/.test(p) || !fs.existsSync(f)) { r.writeHead(404, H); r.end('nicht gefunden'); return; }
+  r.writeHead(200, { ...H, 'Content-Type': T[p.split('.').pop()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   fs.createReadStream(f).pipe(r);
 }).listen(8080, () => console.log('Essensplaner läuft'));
