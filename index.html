@@ -86,6 +86,10 @@ textarea.in{padding:10px 12px;min-height:150px;line-height:1.4}
 .ord span.l{flex:1;font-weight:700;border-radius:10px;padding:10px 12px}
 .ord button{width:44px;height:44px;border:0;border-radius:10px;background:#EFE8DD;font-size:18px}
 pre{white-space:pre-wrap;font:inherit;margin:0}
+.wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;margin:0 0 10px}
+.wnav b{font-weight:800;font-size:17px}
+.chip.f.on{background:#B5482C;color:#fff;outline:0}
+.day.today{box-shadow:0 0 0 2px #B5482C}
 </style>
 </head>
 <body>
@@ -125,15 +129,27 @@ const STUECK={zwiebel:100,karott:100,apfel:150,paprika:200};
 const EINH=['g','kg','ml','l','EL','TL','Stk','Pck','Dose','Bund','Zehe','Prise','Stange'];
 const key=s=>{s=String(s).toLowerCase().trim();if(SYN[s])s=SYN[s].toLowerCase();return s.replace(/(en|n|e|s)$/,'')};
 const CAT=[];
+function monday(d){d=new Date(d.getFullYear(),d.getMonth(),d.getDate());d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function addD(d,n){d=new Date(d);d.setDate(d.getDate()+n);return d}
+function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function wstart(o){return addD(monday(new Date()),7*o)}
+function wkey(o){return dkey(wstart(o))}
+function wdays(o){const m=wstart(o);return [0,1,2,3,4,5,6].map(i=>addD(m,i))}
+function kw(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
+function guessArt(z){z=String(z||'').toLowerCase().replace(/kürbisfleisch/g,'kürbis');if(/lachs|fisch|forelle|thunfisch|garnele|kabeljau|hering|makrele|scholle/.test(z))return 'fisch';if(/fleisch|hack|speck|schinken|wurst|gulasch|filet|brät|wammerl|kalbs|reh|hähnchen|hühner|huhn|leberkäs|rinder|schwein/.test(z))return 'fleisch';return 'veg'}
+function guessKalt(n){return /salat|rohkost|obatzt|erdäpflkas/i.test(String(n||''))}
 CATSRC.split(/[;\n]+/).forEach(x=>{x=x.trim();if(!x)return;const p=x.split('|');CAT.push({g:+p[0],em:p[1],n:p[2],e:p[3]||'Stk'})});
-const START={"rezepte":[{"id":"r1","name":"Weißkrautgulasch","zeit":30,"vor":true,"portionen":"4","zutaten":"800 g Schweinegulasch\n250 g Zwiebel\n500 g Weißkohl\n75 ml Rapsöl\n2 EL Paprikapulver edelsüß\n1 TL Paprikapulver rosenscharf\n1 EL Tomatenmark\n750 ml Brühe\n250 g Kartoffel\n1 EL Petersilie\n1 Stk Saure Sahne","gesamt":90},{"id":"r2","name":"Krautwickerl","zeit":30,"vor":true,"portionen":"4","zutaten":"1 Stk Weißkohl\n600 g Hackfleisch\n1 Stk Zwiebel\n1 Stk Brötchen\n2 Stk Ei\n1 Bund Petersilie\nMehl\nFleischbrühe","gesamt":80},{"id":"r3","name":"Brokkolisalat mit Pinienkernen","zeit":5,"vor":true,"portionen":"6","zutaten":"300 g Brokkoli\n1 Stk Paprika\n1 Stk Apfel\n30 g Pinienkern\n25 g Olivenöl\n15 g Obstessig\n1 TL Honig\n1,5 TL Senf"},{"id":"r4","name":"Kürbissuppe","zeit":30,"vor":true,"portionen":"4","zutaten":"400 g Kürbisfleisch\n250 g Kartoffel\n1 Stange Lauch\n1 Stk Zwiebel\n1 Zehe Knoblauch\n30 g Butter\n500 ml Gemüsebrühe\n100 ml Sahne\n1 EL Crème fraîche\n1 Bund Schnittlauch\nKürbiskernöl\nKürbiskern","gesamt":50},{"id":"r5","name":"Bayerischer Sauerkrautsalat","zeit":25,"vor":true,"portionen":"4","zutaten":"500 g Sauerkraut\n125 ml Fleischbrühe\n2 Stk Lorbeerblatt\n4 Stk Thymian\n125 g Speck\n2 Stk Zwiebel\n1 Prise Kümmel\n1 Prise Zucker\n1 EL Petersilie","gesamt":50},{"id":"r6","name":"Heidelbeer-Datschi","zeit":15,"vor":true,"portionen":"4","zutaten":"300 g Mehl\n150 g Zucker\n1 Pck Vanillezucker\n1 Pck Backpulver\n2 Stk Ei\n2 EL Joghurt\n150 ml Öl\n150 ml Milch\n450 g Heidelbeere","gesamt":45},{"id":"r7","name":"Kartoffel-Weißkohl-Rösti","zeit":30,"vor":true,"portionen":"4","zutaten":"1000 g Kartoffel\n750 g Weißkohl\n3 Stk Ei\n3 EL Öl\n200 g Schmand\n200 g Käse","gesamt":75},{"id":"r8","name":"Kartoffelpüree","zeit":15,"vor":false,"portionen":"4","zutaten":"1000 g Kartoffel\n350 ml Milch\n30 g Butter","gesamt":45},{"id":"r9","name":"Blumenkohlgratin","zeit":20,"vor":true,"portionen":"6","zutaten":"200 g Gruyère\n1 Stk Blumenkohl\n50 g Mehl\n40 g Butter\n500 ml Milch","gesamt":50},{"id":"r10","name":"Minestrone","zeit":30,"vor":true,"portionen":"6","zutaten":"80 g Zwiebel\n120 g Lauch\n40 g Olivenöl\n600 g Gemüse gemischt\n2 Stk Gemüsebrühwürfel\n120 g Nudel\n6 TL Olivenöl\n6 Stk Basilikum\n12 TL Parmesan","gesamt":60},{"id":"r11","name":"Möhreneintopf","zeit":15,"vor":true,"portionen":"4","zutaten":"0,5 Bund Petersilie\n1 Stk Zwiebel\n120 g Schinkenspeck\n400 g Karotte\n200 g Kartoffel\n1 Stk Fleischbrühwürfel","gesamt":30},{"id":"r12","name":"Kartoffelmaultaschen mit Kräuterfüllung","zeit":30,"vor":true,"portionen":"4","zutaten":"1000 g Kartoffel\n150 g Mehl\n1 Stk Ei\n2 Bund Frühlingszwiebel\n1 Bund Petersilie\n200 g Schinkenwürfel\n30 g Butter\n50 g Butterschmalz\n250 g Saure Sahne","gesamt":70},{"id":"r13","name":"Kürbiscremesuppe","zeit":15,"vor":true,"portionen":"6","zutaten":"1 Stk Ingwer\n50 g Schalotte\n20 g Butter\n400 g Kürbisfleisch\n100 g Kartoffel\n0,5 TL Paprikapulver edelsüß\n0,5 TL Curry\n1 Prise Cayennepfeffer\n1 Stk Gemüsebrühwürfel\n200 ml Sahne","gesamt":30},{"id":"r14","name":"Lasagne Bolognese","zeit":40,"vor":true,"portionen":"6","zutaten":"150 g Parmesan\n200 g Gemüse gemischt\n40 g Olivenöl\n800 g Hackfleisch\n100 ml Weißwein\n300 g Tomate, stückig\n1000 ml Milch\n80 g Butter\n100 g Mehl\n250 g Lasagneplatte","gesamt":150},{"id":"r15","name":"Kartoffelcremesuppe","zeit":15,"vor":true,"portionen":"6","zutaten":"3 Stk Petersilie\n1 Stk Zwiebel\n300 g Suppengemüse\n100 g Schinkenwürfel\n20 ml Öl\n500 g Kartoffel\n2 Stk Fleischbrühwürfel\n150 ml Sahne","gesamt":30},{"id":"r16","name":"Schweinemedaillons mit Kräuterkruste","zeit":45,"vor":false,"portionen":"4","zutaten":"600 g Schweinefilet\n1 TL Schweineschmalz\n1 Bund Basilikum\n1 Bund Majoran\n1 Bund Schnittlauch\n3 EL Olivenöl\n3 EL Semmelbrösel\n500 g Spätzlemehl\n5 Stk Ei\n220 ml Sprudelwasser","gesamt":65},{"id":"r17","name":"Oberpfälzer Kartoffelsalat","zeit":30,"vor":true,"portionen":"6","zutaten":"750 g Kartoffel\n6 EL Brühe\n3 EL Essig\n3 EL Öl\n1 Stk Zwiebel\n1 TL Senf\n1 Bund Schnittlauch"},{"id":"r18","name":"Arme Ritter mit Zimtstreuseln","zeit":15,"vor":true,"portionen":"2","zutaten":"4 Stk Weißbrot\n2 Stk Ei\n110 ml Milch\n3 EL Sahne\n2,5 EL Zucker\n0,5 Pck Vanillezucker\n1,5 TL Zimt\n3 EL Mehl\n3 EL Rohrzucker\n60 g Butter","gesamt":60},{"id":"r19","name":"Gefüllte Kalbsbrust","zeit":40,"vor":true,"portionen":"6","zutaten":"6 Stk Mischbrot\n200 ml Milch\n3 Stk Zwiebel\n2 Stk Karotte\n1 Stange Lauch\n30 g Butter\n2 Stk Ei\n3 EL Sahne\n200 g Kalbsbrät\n2 EL Petersilie\n2,5 kg Kalbsbrust\n1 Stk Sellerie\n3 EL Öl\n1 Stk Lorbeerblatt\n1 Stk Kalbsfond\n1 EL Speisestärke\nKalbsknochen","gesamt":220},{"id":"r20","name":"Obatzter (Mixtopf)","zeit":5,"vor":false,"portionen":"6","zutaten":"50 g Schalotte\n250 g Camembert\n150 g Sahnequark\n0,5 TL Kümmel\n0,25 TL Paprikapulver edelsüß\n2 EL Schnittlauch"},{"id":"r21","name":"Gemüsecremesuppe","zeit":15,"vor":true,"portionen":"6","zutaten":"300 g Kartoffel\n100 g Tomate\n80 g Zwiebel\n1 Zehe Knoblauch\n400 g Gemüse gemischt\n2 Stk Petersilie\n20 g Butter","gesamt":35},{"id":"r22","name":"Kartoffeleintopf","zeit":20,"vor":true,"portionen":"4","zutaten":"800 g Kartoffel\n150 g Speckwürfel\n200 g Zwiebel\n1 Prise Cayennepfeffer\n1 EL Paprikapulver edelsüß\n375 ml Fleischbrühe\n2 TL Kümmel\n125 ml Saure Sahne","gesamt":45},{"id":"r23","name":"Weißwurstsalat mit Laugenmuffins","zeit":25,"vor":false,"portionen":"2","zutaten":"5 Stk Weißwurst\n1 Bund Radieschen\n5 EL Kürbiskernöl\n2 EL Senf\n5 EL Balsamico\n1 Bund Kräuter\n400 g Mehl\n0,5 Stk Hefe\n1 TL Zucker\n225 ml Wasser\n50 g Natron","gesamt":85},{"id":"r24","name":"Rehragout","zeit":45,"vor":true,"portionen":"4","zutaten":"2,5 kg Rehfleisch\n2 l Fleischbrühe\n2 Stk Zwiebel\n2 Zehe Knoblauch\n1 Stk Karotte\n2,5 EL Zucker\n1,5 l Rotwein\n1 TL Zimt\n6 Stk Wacholderbeere\n4 Stk Lorbeerblatt\nBalsamico\nPreiselbeere","gesamt":315},{"id":"r25","name":"Apfel-Möhren-Rohkost","zeit":5,"vor":true,"portionen":"4","zutaten":"400 g Apfel\n250 g Karotte\n25 ml Öl\n20 ml Zitronensaft"},{"id":"r26","name":"Risotto","zeit":15,"vor":false,"portionen":"4","zutaten":"40 g Parmesan\n1 Stk Schalotte\n40 g Butter\n10 ml Olivenöl\n320 g Risottoreis\n60 ml Weißwein\n1 Stk Brühwürfel","gesamt":25},{"id":"r27","name":"Chili con Carne","zeit":15,"vor":true,"portionen":"4","zutaten":"120 g Emmentaler\n200 g Zwiebel\n2 Zehe Knoblauch\n1 Stk Chilischote\n40 ml Sonnenblumenöl\n600 g Rinderhackfleisch\n400 g Tomate, stückig\n50 g Tomatenmark\n1 TL Zucker\n1 Stk Lorbeerblatt\n0,25 TL Kurkuma\n1 TL Paprikapulver edelsüß\n1 TL Oregano\n0,25 TL Kreuzkümmel\n2 Prise Nelkenpulver\n150 g Saure Sahne\n20 g Schokolade\n1 Dose Kidneybohne","gesamt":50},{"id":"r28","name":"Ritterzipfel","zeit":20,"vor":false,"portionen":"4","zutaten":"1 kg Kartoffel\n2 Stk Zwiebel\n200 g Wammerl\n250 g Sauerkraut\n3 Stk Eigelb\n200 g Mehl\n3 EL Butterschmalz"},{"id":"r29","name":"Zucchinipflanzerl","zeit":30,"vor":false,"portionen":"4","zutaten":"1 Stk Zucchini\n1 Stk Zwiebel\n3 Zehe Knoblauch\n4 Stk Ei\n200 g Emmentaler\n5 EL Mehl\n1 Pck Backpulver\n1 EL Petersilie\nSemmelbrösel\nButterfett"},{"id":"r30","name":"Pizza Margherita","zeit":30,"vor":false,"portionen":"4","zutaten":"30 ml Olivenöl\n220 ml Wasser\n1 TL Zucker\n20 g Hefe\n400 g Mehl\n200 g Mozzarella\n250 g Tomate, stückig\n1 EL Olivenöl\n12 Stk Basilikum","gesamt":105},{"id":"r31","name":"Kartoffelbrösler","zeit":30,"vor":false,"portionen":"4","zutaten":"1 kg Kartoffel\n200 g Mehl\nÖl"},{"id":"r32","name":"Pancakes (12 Stück)","zeit":40,"vor":false,"portionen":"4","zutaten":"50 g Butter\n300 ml Milch\n2 Stk Ei\n30 g Zucker\n200 g Mehl\n1 EL Backpulver"},{"id":"r33","name":"Porreetorte","zeit":15,"vor":true,"portionen":"4","zutaten":"100 g Butter\n200 g Mehl\n100 g Quark\n1 TL Backpulver\n200 g Gouda\n400 g Lauch\n200 ml Sahne\n4 Stk Ei\n150 g Schinken","gesamt":80},{"id":"r34","name":"Bayerischer Obatzter","zeit":30,"vor":false,"portionen":"4","zutaten":"250 g Camembert\n250 g Romadur\n250 g Frischkäse\n80 g Butter\n1 Stk Zwiebel\n3 EL Bier"},{"id":"r35","name":"Fleischpflanzerl","zeit":30,"vor":false,"portionen":"4","zutaten":"1 Stk Zwiebel\n1 Stk Brötchen\n500 g Hackfleisch\n1 Stk Ei\n2 EL Butterschmalz\nSemmelbrösel"},{"id":"r36","name":"Zwiebelsuppe","zeit":10,"vor":true,"portionen":"6","zutaten":"80 g Gruyère\n500 g Zwiebel\n30 ml Öl\n20 g Butter\n2 TL Mehl\n200 ml Weißwein\n1 Stk Hühnerbrühwürfel\n12 Stk Baguette","gesamt":60},{"id":"r37","name":"Rindergulasch mit Semmelknödeln","zeit":30,"vor":true,"portionen":"6","zutaten":"7 Stk Brötchen\n5 Stk Petersilie\n530 g Zwiebel\n25 g Butter\n220 ml Milch\n3 Stk Ei\n3 Zehe Knoblauch\n30 ml Öl\n750 g Rindergulasch\n1 TL Zucker\n50 g Tomatenmark\n350 g Tomate, stückig\n200 ml Rotwein\n2 EL Paprikapulver edelsüß\n0,5 TL Kümmel\n1 TL Zitronenschale\n1 EL Majoran\n3 Stk Lorbeerblatt\n5 Stk Wacholderbeere\n1 Prise Nelkenpulver\n30 g Mehl\n200 g Paprika","gesamt":90},{"id":"r38","name":"Oberpfälzer Krautsalat","zeit":30,"vor":true,"portionen":"4","zutaten":"1 kg Weißkohl\n2 Stk Karotte\n1 Stk Zwiebel\n3 EL Essig\n3 EL Öl"},{"id":"r39","name":"Erdäpflkas","zeit":15,"vor":true,"portionen":"4","zutaten":"400 g Kartoffel\n1 Stk Zwiebel\n1 Bund Frühlingszwiebel\n2 EL Butter\n1 EL Koriander\n0,5 TL Kümmel\n200 g Saure Sahne\n1 Bund Schnittlauch"}]};
+const START={"rezepte":[{"id":"r1","name":"Weißkrautgulasch","zeit":30,"vor":true,"portionen":"4","zutaten":"800 g Schweinegulasch\n250 g Zwiebel\n500 g Weißkohl\n75 ml Rapsöl\n2 EL Paprikapulver edelsüß\n1 TL Paprikapulver rosenscharf\n1 EL Tomatenmark\n750 ml Brühe\n250 g Kartoffel\n1 EL Petersilie\n1 Stk Saure Sahne","gesamt":90,"art":"fleisch","kalt":false},{"id":"r2","name":"Krautwickerl","zeit":30,"vor":true,"portionen":"4","zutaten":"1 Stk Weißkohl\n600 g Hackfleisch\n1 Stk Zwiebel\n1 Stk Brötchen\n2 Stk Ei\n1 Bund Petersilie\nMehl\nFleischbrühe","gesamt":80,"art":"fleisch","kalt":false},{"id":"r3","name":"Brokkolisalat mit Pinienkernen","zeit":5,"vor":true,"portionen":"6","zutaten":"300 g Brokkoli\n1 Stk Paprika\n1 Stk Apfel\n30 g Pinienkern\n25 g Olivenöl\n15 g Obstessig\n1 TL Honig\n1,5 TL Senf","art":"veg","kalt":true},{"id":"r4","name":"Kürbissuppe","zeit":30,"vor":true,"portionen":"4","zutaten":"400 g Kürbisfleisch\n250 g Kartoffel\n1 Stange Lauch\n1 Stk Zwiebel\n1 Zehe Knoblauch\n30 g Butter\n500 ml Gemüsebrühe\n100 ml Sahne\n1 EL Crème fraîche\n1 Bund Schnittlauch\nKürbiskernöl\nKürbiskern","gesamt":50,"art":"veg","kalt":false},{"id":"r5","name":"Bayerischer Sauerkrautsalat","zeit":25,"vor":true,"portionen":"4","zutaten":"500 g Sauerkraut\n125 ml Fleischbrühe\n2 Stk Lorbeerblatt\n4 Stk Thymian\n125 g Speck\n2 Stk Zwiebel\n1 Prise Kümmel\n1 Prise Zucker\n1 EL Petersilie","gesamt":50,"art":"fleisch","kalt":true},{"id":"r6","name":"Heidelbeer-Datschi","zeit":15,"vor":true,"portionen":"4","zutaten":"300 g Mehl\n150 g Zucker\n1 Pck Vanillezucker\n1 Pck Backpulver\n2 Stk Ei\n2 EL Joghurt\n150 ml Öl\n150 ml Milch\n450 g Heidelbeere","gesamt":45,"art":"veg","kalt":false},{"id":"r7","name":"Kartoffel-Weißkohl-Rösti","zeit":30,"vor":true,"portionen":"4","zutaten":"1000 g Kartoffel\n750 g Weißkohl\n3 Stk Ei\n3 EL Öl\n200 g Schmand\n200 g Käse","gesamt":75,"art":"veg","kalt":false},{"id":"r8","name":"Kartoffelpüree","zeit":15,"vor":false,"portionen":"4","zutaten":"1000 g Kartoffel\n350 ml Milch\n30 g Butter","gesamt":45,"art":"veg","kalt":false},{"id":"r9","name":"Blumenkohlgratin","zeit":20,"vor":true,"portionen":"6","zutaten":"200 g Gruyère\n1 Stk Blumenkohl\n50 g Mehl\n40 g Butter\n500 ml Milch","gesamt":50,"art":"veg","kalt":false},{"id":"r10","name":"Minestrone","zeit":30,"vor":true,"portionen":"6","zutaten":"80 g Zwiebel\n120 g Lauch\n40 g Olivenöl\n600 g Gemüse gemischt\n2 Stk Gemüsebrühwürfel\n120 g Nudel\n6 TL Olivenöl\n6 Stk Basilikum\n12 TL Parmesan","gesamt":60,"art":"veg","kalt":false},{"id":"r11","name":"Möhreneintopf","zeit":15,"vor":true,"portionen":"4","zutaten":"0,5 Bund Petersilie\n1 Stk Zwiebel\n120 g Schinkenspeck\n400 g Karotte\n200 g Kartoffel\n1 Stk Fleischbrühwürfel","gesamt":30,"art":"fleisch","kalt":false},{"id":"r12","name":"Kartoffelmaultaschen mit Kräuterfüllung","zeit":30,"vor":true,"portionen":"4","zutaten":"1000 g Kartoffel\n150 g Mehl\n1 Stk Ei\n2 Bund Frühlingszwiebel\n1 Bund Petersilie\n200 g Schinkenwürfel\n30 g Butter\n50 g Butterschmalz\n250 g Saure Sahne","gesamt":70,"art":"fleisch","kalt":false},{"id":"r13","name":"Kürbiscremesuppe","zeit":15,"vor":true,"portionen":"6","zutaten":"1 Stk Ingwer\n50 g Schalotte\n20 g Butter\n400 g Kürbisfleisch\n100 g Kartoffel\n0,5 TL Paprikapulver edelsüß\n0,5 TL Curry\n1 Prise Cayennepfeffer\n1 Stk Gemüsebrühwürfel\n200 ml Sahne","gesamt":30,"art":"veg","kalt":false},{"id":"r14","name":"Lasagne Bolognese","zeit":40,"vor":true,"portionen":"6","zutaten":"150 g Parmesan\n200 g Gemüse gemischt\n40 g Olivenöl\n800 g Hackfleisch\n100 ml Weißwein\n300 g Tomate, stückig\n1000 ml Milch\n80 g Butter\n100 g Mehl\n250 g Lasagneplatte","gesamt":150,"art":"fleisch","kalt":false},{"id":"r15","name":"Kartoffelcremesuppe","zeit":15,"vor":true,"portionen":"6","zutaten":"3 Stk Petersilie\n1 Stk Zwiebel\n300 g Suppengemüse\n100 g Schinkenwürfel\n20 ml Öl\n500 g Kartoffel\n2 Stk Fleischbrühwürfel\n150 ml Sahne","gesamt":30,"art":"fleisch","kalt":false},{"id":"r16","name":"Schweinemedaillons mit Kräuterkruste","zeit":45,"vor":false,"portionen":"4","zutaten":"600 g Schweinefilet\n1 TL Schweineschmalz\n1 Bund Basilikum\n1 Bund Majoran\n1 Bund Schnittlauch\n3 EL Olivenöl\n3 EL Semmelbrösel\n500 g Spätzlemehl\n5 Stk Ei\n220 ml Sprudelwasser","gesamt":65,"art":"fleisch","kalt":false},{"id":"r17","name":"Oberpfälzer Kartoffelsalat","zeit":30,"vor":true,"portionen":"6","zutaten":"750 g Kartoffel\n6 EL Brühe\n3 EL Essig\n3 EL Öl\n1 Stk Zwiebel\n1 TL Senf\n1 Bund Schnittlauch","art":"veg","kalt":true},{"id":"r18","name":"Arme Ritter mit Zimtstreuseln","zeit":15,"vor":true,"portionen":"2","zutaten":"4 Stk Weißbrot\n2 Stk Ei\n110 ml Milch\n3 EL Sahne\n2,5 EL Zucker\n0,5 Pck Vanillezucker\n1,5 TL Zimt\n3 EL Mehl\n3 EL Rohrzucker\n60 g Butter","gesamt":60,"art":"veg","kalt":false},{"id":"r19","name":"Gefüllte Kalbsbrust","zeit":40,"vor":true,"portionen":"6","zutaten":"6 Stk Mischbrot\n200 ml Milch\n3 Stk Zwiebel\n2 Stk Karotte\n1 Stange Lauch\n30 g Butter\n2 Stk Ei\n3 EL Sahne\n200 g Kalbsbrät\n2 EL Petersilie\n2,5 kg Kalbsbrust\n1 Stk Sellerie\n3 EL Öl\n1 Stk Lorbeerblatt\n1 Stk Kalbsfond\n1 EL Speisestärke\nKalbsknochen","gesamt":220,"art":"fleisch","kalt":false},{"id":"r20","name":"Obatzter (Mixtopf)","zeit":5,"vor":false,"portionen":"6","zutaten":"50 g Schalotte\n250 g Camembert\n150 g Sahnequark\n0,5 TL Kümmel\n0,25 TL Paprikapulver edelsüß\n2 EL Schnittlauch","art":"veg","kalt":true},{"id":"r21","name":"Gemüsecremesuppe","zeit":15,"vor":true,"portionen":"6","zutaten":"300 g Kartoffel\n100 g Tomate\n80 g Zwiebel\n1 Zehe Knoblauch\n400 g Gemüse gemischt\n2 Stk Petersilie\n20 g Butter","gesamt":35,"art":"veg","kalt":false},{"id":"r22","name":"Kartoffeleintopf","zeit":20,"vor":true,"portionen":"4","zutaten":"800 g Kartoffel\n150 g Speckwürfel\n200 g Zwiebel\n1 Prise Cayennepfeffer\n1 EL Paprikapulver edelsüß\n375 ml Fleischbrühe\n2 TL Kümmel\n125 ml Saure Sahne","gesamt":45,"art":"fleisch","kalt":false},{"id":"r23","name":"Weißwurstsalat mit Laugenmuffins","zeit":25,"vor":false,"portionen":"2","zutaten":"5 Stk Weißwurst\n1 Bund Radieschen\n5 EL Kürbiskernöl\n2 EL Senf\n5 EL Balsamico\n1 Bund Kräuter\n400 g Mehl\n0,5 Stk Hefe\n1 TL Zucker\n225 ml Wasser\n50 g Natron","gesamt":85,"art":"fleisch","kalt":true},{"id":"r24","name":"Rehragout","zeit":45,"vor":true,"portionen":"4","zutaten":"2,5 kg Rehfleisch\n2 l Fleischbrühe\n2 Stk Zwiebel\n2 Zehe Knoblauch\n1 Stk Karotte\n2,5 EL Zucker\n1,5 l Rotwein\n1 TL Zimt\n6 Stk Wacholderbeere\n4 Stk Lorbeerblatt\nBalsamico\nPreiselbeere","gesamt":315,"art":"fleisch","kalt":false},{"id":"r25","name":"Apfel-Möhren-Rohkost","zeit":5,"vor":true,"portionen":"4","zutaten":"400 g Apfel\n250 g Karotte\n25 ml Öl\n20 ml Zitronensaft","art":"veg","kalt":true},{"id":"r26","name":"Risotto","zeit":15,"vor":false,"portionen":"4","zutaten":"40 g Parmesan\n1 Stk Schalotte\n40 g Butter\n10 ml Olivenöl\n320 g Risottoreis\n60 ml Weißwein\n1 Stk Brühwürfel","gesamt":25,"art":"veg","kalt":false},{"id":"r27","name":"Chili con Carne","zeit":15,"vor":true,"portionen":"4","zutaten":"120 g Emmentaler\n200 g Zwiebel\n2 Zehe Knoblauch\n1 Stk Chilischote\n40 ml Sonnenblumenöl\n600 g Rinderhackfleisch\n400 g Tomate, stückig\n50 g Tomatenmark\n1 TL Zucker\n1 Stk Lorbeerblatt\n0,25 TL Kurkuma\n1 TL Paprikapulver edelsüß\n1 TL Oregano\n0,25 TL Kreuzkümmel\n2 Prise Nelkenpulver\n150 g Saure Sahne\n20 g Schokolade\n1 Dose Kidneybohne","gesamt":50,"art":"fleisch","kalt":false},{"id":"r28","name":"Ritterzipfel","zeit":20,"vor":false,"portionen":"4","zutaten":"1 kg Kartoffel\n2 Stk Zwiebel\n200 g Wammerl\n250 g Sauerkraut\n3 Stk Eigelb\n200 g Mehl\n3 EL Butterschmalz","art":"fleisch","kalt":false},{"id":"r29","name":"Zucchinipflanzerl","zeit":30,"vor":false,"portionen":"4","zutaten":"1 Stk Zucchini\n1 Stk Zwiebel\n3 Zehe Knoblauch\n4 Stk Ei\n200 g Emmentaler\n5 EL Mehl\n1 Pck Backpulver\n1 EL Petersilie\nSemmelbrösel\nButterfett","art":"veg","kalt":false},{"id":"r30","name":"Pizza Margherita","zeit":30,"vor":false,"portionen":"4","zutaten":"30 ml Olivenöl\n220 ml Wasser\n1 TL Zucker\n20 g Hefe\n400 g Mehl\n200 g Mozzarella\n250 g Tomate, stückig\n1 EL Olivenöl\n12 Stk Basilikum","gesamt":105,"art":"veg","kalt":false},{"id":"r31","name":"Kartoffelbrösler","zeit":30,"vor":false,"portionen":"4","zutaten":"1 kg Kartoffel\n200 g Mehl\nÖl","art":"veg","kalt":false},{"id":"r32","name":"Pancakes (12 Stück)","zeit":40,"vor":false,"portionen":"4","zutaten":"50 g Butter\n300 ml Milch\n2 Stk Ei\n30 g Zucker\n200 g Mehl\n1 EL Backpulver","art":"veg","kalt":false},{"id":"r33","name":"Porreetorte","zeit":15,"vor":true,"portionen":"4","zutaten":"100 g Butter\n200 g Mehl\n100 g Quark\n1 TL Backpulver\n200 g Gouda\n400 g Lauch\n200 ml Sahne\n4 Stk Ei\n150 g Schinken","gesamt":80,"art":"fleisch","kalt":false},{"id":"r34","name":"Bayerischer Obatzter","zeit":30,"vor":false,"portionen":"4","zutaten":"250 g Camembert\n250 g Romadur\n250 g Frischkäse\n80 g Butter\n1 Stk Zwiebel\n3 EL Bier","art":"veg","kalt":true},{"id":"r35","name":"Fleischpflanzerl","zeit":30,"vor":false,"portionen":"4","zutaten":"1 Stk Zwiebel\n1 Stk Brötchen\n500 g Hackfleisch\n1 Stk Ei\n2 EL Butterschmalz\nSemmelbrösel","art":"fleisch","kalt":false},{"id":"r36","name":"Zwiebelsuppe","zeit":10,"vor":true,"portionen":"6","zutaten":"80 g Gruyère\n500 g Zwiebel\n30 ml Öl\n20 g Butter\n2 TL Mehl\n200 ml Weißwein\n1 Stk Hühnerbrühwürfel\n12 Stk Baguette","gesamt":60,"art":"fleisch","kalt":false},{"id":"r37","name":"Rindergulasch mit Semmelknödeln","zeit":30,"vor":true,"portionen":"6","zutaten":"7 Stk Brötchen\n5 Stk Petersilie\n530 g Zwiebel\n25 g Butter\n220 ml Milch\n3 Stk Ei\n3 Zehe Knoblauch\n30 ml Öl\n750 g Rindergulasch\n1 TL Zucker\n50 g Tomatenmark\n350 g Tomate, stückig\n200 ml Rotwein\n2 EL Paprikapulver edelsüß\n0,5 TL Kümmel\n1 TL Zitronenschale\n1 EL Majoran\n3 Stk Lorbeerblatt\n5 Stk Wacholderbeere\n1 Prise Nelkenpulver\n30 g Mehl\n200 g Paprika","gesamt":90,"art":"fleisch","kalt":false},{"id":"r38","name":"Oberpfälzer Krautsalat","zeit":30,"vor":true,"portionen":"4","zutaten":"1 kg Weißkohl\n2 Stk Karotte\n1 Stk Zwiebel\n3 EL Essig\n3 EL Öl","art":"veg","kalt":true},{"id":"r39","name":"Erdäpflkas","zeit":15,"vor":true,"portionen":"4","zutaten":"400 g Kartoffel\n1 Stk Zwiebel\n1 Bund Frühlingszwiebel\n2 EL Butter\n1 EL Koriander\n0,5 TL Kümmel\n200 g Saure Sahne\n1 Bund Schnittlauch","art":"veg","kalt":true}]};
 let S=load();
 function fix(d){
   d.rezepte=Array.isArray(d.rezepte)?d.rezepte:[];
   d.zeit=(Array.isArray(d.zeit)&&d.zeit.length==7)?d.zeit:[60,60,60,60,60,90,90];
-  d.plan=(Array.isArray(d.plan)&&d.plan.length==7)?d.plan:Array(7).fill(null);
-  d.extra=(Array.isArray(d.extra)?d.extra:[]).map((x,i)=>typeof x==='string'?{id:'x'+Date.now()+i,name:x,m:null,e:''}:x).filter(x=>x&&x.name);
+  if(Array.isArray(d.plan)){const o={},w=wdays(0);d.plan.forEach((id,i)=>{if(id&&w[i])o[dkey(w[i])]=id});d.plan=o}
+  d.plan=(d.plan&&typeof d.plan==='object')?d.plan:{};
+  d.rezepte.forEach(r=>{if(!r.art)r.art=guessArt(r.zutaten);if(r.kalt==null)r.kalt=guessKalt(r.name)});
+  d.extra=(Array.isArray(d.extra)?d.extra:[]).map((x,i)=>typeof x==='string'?{id:'x'+Date.now()+i,name:x,m:null,e:''}:x).filter(x=>x&&x.name).map(x=>{if(!x.w)x.w=wkey(0);return x});
   d.haken=(d.haken&&typeof d.haken==='object')?d.haken:{};
+  if(Object.values(d.haken).some(v=>v===true))d.haken={[wkey(0)]:d.haken};
   d.wir=d.wir||4;
   d.order=(Array.isArray(d.order)&&d.order.length==12)?d.order:[...Array(12).keys()];
   d.eigene=Array.isArray(d.eigene)?d.eigene:[];
@@ -142,7 +158,8 @@ function fix(d){
 }
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object')return fix(d)}catch(e){}const n=fix(JSON.parse(JSON.stringify(START)));n.lastBackup=Date.now();return n}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Speichern nicht möglich')}}
-let tab='woche';
+let tab='woche',wk=0;const flt=new Set();
+function hk(){const w=wkey(wk);return S.haken[w]||(S.haken[w]={})}
 /* ========== Helfer ========== */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -192,7 +209,7 @@ function items(){
     if(fuer&&!it.fuer.includes(fuer))it.fuer.push(fuer);
     if(xid)it.xid.push(xid);
   };
-  S.plan.forEach(id=>{
+  wdays(wk).forEach(dd=>{const id=S.plan[dkey(dd)];
     const r=id&&recipe(id);if(!r)return;
     const p=parseFloat(String(r.portionen).replace(',','.'))||4;
     const f=S.wir/p;
@@ -201,7 +218,7 @@ function items(){
       add(z.n,z.m==null?null:z.m*f,z.e,r.name);
     });
   });
-  S.extra.forEach(x=>add(x.name,x.m==null?null:x.m,x.e,'',x.id));
+  S.extra.filter(x=>x.w===wkey(wk)).forEach(x=>add(x.name,x.m==null?null:x.m,x.e,'',x.id));
   return [...map.values()];
 }
 /* ========== Ansichten ========== */
@@ -210,16 +227,25 @@ function render(){
   $('#app').innerHTML=v;
   $('#nav').innerHTML=[['woche','📅','Woche'],['rezepte','📖','Rezepte'],['einkauf','🛒','Einkauf']].map(t=>`<button data-act="tab" data-v="${t[0]}" class="${tab===t[0]?'on':''}"><span>${t[1]}</span>${t[2]}</button>`).join('');
 }
+function weekNav(){const d=wdays(wk),f=x=>x.getDate()+'.'+(x.getMonth()+1)+'.';
+  const t=wk===0?'Diese Woche':wk===1?'Nächste Woche':wk===-1?'Letzte Woche':'KW '+kw(d[0]);
+  return `<div class="card wnav"><button class="icon" data-act="wk" data-d="-1" aria-label="Woche zurück">‹</button><div><b>${t}</b><div class="muted">KW ${kw(d[0])} · ${f(d[0])} bis ${f(d[6])}</div></div><button class="icon" data-act="wk" data-d="1" aria-label="Woche vor">›</button></div>${wk?'<button class="dash" style="margin-bottom:10px" data-act="wk0">Zurück zu dieser Woche</button>':''}`}
+const FLT=[['fleisch','🥩 Fleisch'],['fisch','🐟 Fisch'],['veg','🥦 Vegetarisch'],['kalt','❄️ Kalt'],['vor','⏱️ Vorbereitbar']];
+const ARTI={fleisch:'🥩',fisch:'🐟',veg:'🥦'};
+function fltChips(){return `<div class="chips">${FLT.map(f=>`<button class="chip f ${flt.has(f[0])?'on':''}" data-act="flt" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>`}
+function passF(r){if(flt.has('kalt')&&!r.kalt)return false;if(flt.has('vor')&&!r.vor)return false;const a=['fleisch','fisch','veg'].filter(x=>flt.has(x));return !a.length||a.includes(r.art)}
+function ic(r){return (ARTI[r.art]||'')+(r.kalt?' ❄️':'')}
 function head(t){return `<div class="top"><h1>${t}</h1><button class="icon" data-act="settings" aria-label="Einstellungen">⚙️</button></div>`}
 function vWoche(){
-  let h=head('Woche')+'<div class="wrap">'+installCard();
+  let h=head('Woche')+'<div class="wrap">'+installCard()+weekNav();
   if(S.rezepte.length&&Date.now()-S.lastBackup>14*864e5)h+=`<div class="card" style="background:#FFF3D6"><b>Sicherung machen?</b><div class="muted" style="margin:4px 0 8px">Deine Rezepte sind nur auf diesem Handy. Eine Sicherung schützt sie beim Handywechsel.</div><button class="btn" data-act="share">Sicherung senden</button></div>`;
   h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center"><b>Wir kochen für</b><div class="step"><button data-act="wir" data-d="-1">−</button><b>${S.wir}</b><button data-act="wir" data-d="1">+</button></div></div>`;
+  const days=wdays(wk),today=dkey(new Date());
   S.zeit.forEach((z,i)=>{
-    const r=S.plan[i]&&recipe(S.plan[i]);
+    const dk=dkey(days[i]);const r=S.plan[dk]&&recipe(S.plan[dk]);
     const ges=r?(r.gesamt||r.zeit):0;
-    h+=`<div class="card day" style="--c:${DAYC[i]}"><div class="dayh"><strong>${TAGE[i]}</strong><div class="step"><button data-act="zeit" data-i="${i}" data-d="-15">−</button><b>${z} Min</b><button data-act="zeit" data-i="${i}" data-d="15">+</button></div></div>`;
-    h+=`<button class="pick" data-act="pick" data-i="${i}">${r?esc(r.name):'+ Gericht wählen'}</button>`;
+    h+=`<div class="card day ${dk===today?'today':''}" style="--c:${DAYC[i]}"><div class="dayh"><strong>${TAGE[i]} <span class="muted">${days[i].getDate()}.${days[i].getMonth()+1}.</span>${dk===today?' <span class="pill">heute</span>':''}</strong><div class="step"><button data-act="zeit" data-i="${i}" data-d="-15">−</button><b>${z} Min</b><button data-act="zeit" data-i="${i}" data-d="15">+</button></div></div>`;
+    h+=`<button class="pick" data-act="pick" data-i="${i}">${r?ic(r)+' '+esc(r.name):'+ Gericht wählen'}</button>`;
     if(r){
       h+=`<div class="muted" style="margin-top:6px">Aktiv ${r.zeit} Min${ges!==r.zeit?' · gesamt '+ges+' Min':''} · Zeit heute ${z} Min</div>`;
       if(r.vor&&r.zeit>z)h+=`<div class="tip">💡 Tipp: Zum Vorbereiten an einem anderen Tag geeignet.</div>`;
@@ -233,15 +259,17 @@ function vRezepte(){
   let h=head('Rezepte')+'<div class="wrap">';
   h+=`<input class="search" id="q" placeholder="Rezept suchen" value="${esc(vRezepte.q||'')}">`;
   h+=`<div class="acts" style="margin:0 0 10px"><button class="btn" data-act="new">+ Neues Rezept</button><button class="btn sec" data-act="import">Importieren</button></div>`;
-  const list=S.rezepte.filter(r=>r.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  h+=fltChips();
+  const list=S.rezepte.filter(r=>r.name.toLowerCase().includes(q)&&passF(r)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  if(S.rezepte.length&&!list.length)h+=`<div class="card muted">Kein Rezept passt zu Suche und Filter.</div>`;
   if(!S.rezepte.length)h+=`<div class="card muted">Noch keine Rezepte. Lege ein Rezept an, importiere eines oder lade über ⚙️ eine Sicherung.</div>`;
-  list.forEach(r=>{h+=`<button class="rrow" data-act="edit" data-id="${r.id}"><span><b>${esc(r.name)}</b><br><span class="muted">${esc(r.portionen)} Port. · ${r.zeit} Min aktiv${r.gesamt&&r.gesamt!==r.zeit?' · '+r.gesamt+' gesamt':''}</span></span>${r.vor?'<span class="pill">vorbereitbar</span>':''}</button>`});
+  list.forEach(r=>{h+=`<button class="rrow" data-act="edit" data-id="${r.id}"><span><b>${ic(r)} ${esc(r.name)}</b><br><span class="muted">${esc(r.portionen)} Port. · ${r.zeit} Min aktiv${r.gesamt&&r.gesamt!==r.zeit?' · '+r.gesamt+' gesamt':''}</span></span>${r.vor?'<span class="pill">vorbereitbar</span>':''}</button>`});
   return h+'</div>';
 }
 function vEinkauf(){
   const all=items();
-  const done=all.filter(i=>S.haken[i.k]).length;
-  let h=head('Einkauf')+'<div class="wrap">';
+  const done=all.filter(i=>hk()[i.k]).length;
+  let h=head('Einkauf')+'<div class="wrap">'+weekNav();
   h+=`<div class="add"><input id="addin" placeholder="Artikel hinzufügen" autocomplete="off" value="${esc(vEinkauf.q||'')}"><button class="icon" data-act="addgo" aria-label="Hinzufügen">＋</button></div>`;
   h+=`<div class="chips" id="chips">${chips(vEinkauf.q||'',all)}</div>`;
   if(all.length){
@@ -252,7 +280,7 @@ function vEinkauf(){
     if(!l.length)return;
     h+=`<div class="gh"><span style="background:${G[gi][1]}">${G[gi][0]}</span></div><div class="grid">`;
     l.forEach(i=>{
-      h+=`<button class="tile ${S.haken[i.k]?'done':''}" style="--c:${G[gi][1]}" data-act="check" data-k="${esc(i.k)}"><div class="top2"><span class="em">${emojiOf(i.name)}</span><span class="q">${fmt(i.m,i.e)}</span></div><span class="nm" lang="de">${esc(i.name)}</span>${i.fuer.length?`<span class="fu" lang="de">für ${esc(i.fuer.join(', '))}</span>`:''}${i.xid.length?`<span class="x" data-act="delx" data-k="${esc(i.k)}" role="button">✕</span>`:''}</button>`;
+      h+=`<button class="tile ${hk()[i.k]?'done':''}" style="--c:${G[gi][1]}" data-act="check" data-k="${esc(i.k)}"><div class="top2"><span class="em">${emojiOf(i.name)}</span><span class="q">${fmt(i.m,i.e)}</span></div><span class="nm" lang="de">${esc(i.name)}</span>${i.fuer.length?`<span class="fu" lang="de">für ${esc(i.fuer.join(', '))}</span>`:''}${i.xid.length?`<span class="x" data-act="delx" data-k="${esc(i.k)}" role="button">✕</span>`:''}</button>`;
     });
     h+='</div>';
   });
@@ -277,24 +305,26 @@ function openSheet(html){$('#sheet').innerHTML=html;$('#over').classList.add('sh
 function closeSheet(){$('#over').classList.remove('show')}
 function sheetPick(i){
   const l=S.rezepte.slice().sort((a,b)=>a.name.localeCompare(b.name,'de'));
-  openSheet(`<h2>${TAGE[i]}: Gericht wählen</h2><input class="search" id="pq" placeholder="Suchen"><div id="plist">${pickList(i,'')}</div>`);
+  openSheet(`<h2>${TAGE[i]}: Gericht wählen</h2><input class="search" id="pq" placeholder="Suchen"><div id="pflt">${fltChips()}</div><div id="plist">${pickList(i,'')}</div>`);
 }
 function pickList(i,q){
   q=q.toLowerCase();
   let h=`<button class="rrow" data-act="setplan" data-i="${i}" data-id=""><b>Kein Gericht</b></button>`;
-  S.rezepte.filter(r=>r.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'de')).forEach(r=>{h+=`<button class="rrow" data-act="setplan" data-i="${i}" data-id="${r.id}"><span><b>${esc(r.name)}</b><br><span class="muted">${r.zeit} Min aktiv</span></span>${r.vor?'<span class="pill">vorbereitbar</span>':''}</button>`});
+  S.rezepte.filter(r=>r.name.toLowerCase().includes(q)&&passF(r)).sort((a,b)=>a.name.localeCompare(b.name,'de')).forEach(r=>{h+=`<button class="rrow" data-act="setplan" data-i="${i}" data-id="${r.id}"><span><b>${ic(r)} ${esc(r.name)}</b><br><span class="muted">${r.zeit} Min aktiv</span></span>${r.vor?'<span class="pill">vorbereitbar</span>':''}</button>`});
   return h;
 }
 let cur=null;
 function sheetEdit(id){
   const r=id?recipe(id):{id:'',name:'',portionen:'4',zeit:30,gesamt:'',vor:false,zutaten:''};
-  cur={id:r.id,vor:!!r.vor};
+  cur={id:r.id,vor:!!r.vor,art:r.art||'',kalt:!!r.kalt};
   openSheet(`<h2>${id?'Rezept bearbeiten':'Neues Rezept'}</h2>
   <label>Name</label><input class="in" id="e_name" value="${esc(r.name)}">
   <div class="row2"><div><label>Portionen</label><input class="in" id="e_por" inputmode="decimal" value="${esc(r.portionen)}"></div>
   <div><label>Aktiv (Min)</label><input class="in" id="e_zeit" inputmode="numeric" value="${r.zeit}"></div>
   <div><label>Gesamt (Min)</label><input class="in" id="e_ges" inputmode="numeric" placeholder="wie aktiv" value="${r.gesamt&&r.gesamt!==r.zeit?r.gesamt:''}"></div></div>
   <div class="sw"><span><b>Vorbereitbar</b><br><span class="muted">Hält oder lässt sich aufwärmen</span></span><button id="e_vor" class="${r.vor?'on':''}" data-act="vor"><i></i></button></div>
+  <label>Art</label><div class="seg" id="e_art">${[['fleisch','🥩 Fleisch'],['fisch','🐟 Fisch'],['veg','🥦 Vegetarisch']].map(a=>`<button class="${r.art===a[0]?'on':''}" data-act="art" data-a="${a[0]}">${a[1]}</button>`).join('')}</div>
+  <div class="sw"><span><b>Kalt</b><br><span class="muted">Wird kalt gegessen</span></span><button id="e_kalt" class="${r.kalt?'on':''}" data-act="kalt"><i></i></button></div>
   <label>Zutaten (eine pro Zeile, z. B. 500 g Hackfleisch)</label><textarea class="in" id="e_zut">${esc(r.zutaten)}</textarea>
   <div class="acts"><button class="btn sec" data-act="close">Abbrechen</button><button class="btn" data-act="saverez">Speichern</button></div>
   ${id?'<div class="acts"><button class="btn red" data-act="delrez">Rezept löschen</button></div>':''}`);
@@ -303,7 +333,7 @@ function saveRez(){
   const name=$('#e_name').value.trim();if(!name){toast('Bitte einen Namen eingeben');return}
   const zeit=parseInt($('#e_zeit').value)||0;
   const g=parseInt($('#e_ges').value);
-  const o={id:cur.id||nextId(),name,portionen:($('#e_por').value||'4').trim(),zeit,vor:cur.vor,zutaten:$('#e_zut').value.trim()};
+  const o={id:cur.id||nextId(),name,portionen:($('#e_por').value||'4').trim(),zeit,vor:cur.vor,kalt:cur.kalt,zutaten:$('#e_zut').value.trim()};o.art=cur.art||guessArt(o.zutaten);
   if(g&&g!==zeit)o.gesamt=g;
   const i=S.rezepte.findIndex(r=>r.id===o.id);
   if(i>=0)S.rezepte[i]=o;else S.rezepte.push(o);
@@ -317,6 +347,8 @@ Portionen: Zahl
 Zeit: aktive Arbeitszeit in Minuten
 Gesamt: Gesamtzeit in Minuten
 Vorbereitbar: ja oder nein
+Art: Fleisch, Fisch oder vegetarisch
+Kalt: ja oder nein
 Zutaten:
 500 g Hackfleisch
 1 Stk Zwiebel
@@ -333,7 +365,8 @@ Regeln:
 6. Zutaten ohne Menge, die keine Gewürze sind (z. B. Mehl), schreibst du nur mit dem Namen.
 7. Zeit ist die aktive Arbeitszeit. Steht nur die Gesamtzeit im Rezept, schätze die aktive Zeit.
 8. Vorbereitbar ist ja bei Gerichten, die sich gut aufwärmen oder halten (Suppen, Eintöpfe, Salate, Aufläufe), nein bei frisch gebratenen oder heiß servierten Gerichten.
-9. Ist etwas auf dem Foto nicht lesbar, schreibe es nicht dazu, sondern frage mich.`;
+9. Kalt ist ja bei Gerichten, die kalt gegessen werden (Salate, Brotzeit, Aufstriche).
+10. Ist etwas auf dem Foto nicht lesbar, schreibe es nicht dazu, sondern frage mich.`;
 function sheetImport(){
   openSheet(`<h2>Rezept importieren</h2>
   <div class="card"><b>1. Anweisung kopieren</b><div class="muted" style="margin:4px 0 8px">Enthält alle Regeln für die KI.</div><button class="btn" data-act="copyprompt">Anweisung kopieren</button></div>
@@ -353,7 +386,9 @@ function parseImport(t){
     const vor=/^\s*Vorbereitbar\s*:\s*ja/im.test(b);
     const zm=b.match(/Zutaten\s*:\s*\n([\s\S]*)$/i);
     const lines=zm?zm[1].split('\n').map(x=>x.trim()).filter(x=>x&&!/^(Hinweis|Quelle|Gesch)/i.test(x)):[];
-    const r={id:'',name,portionen:por.replace('.',','),zeit,vor,zutaten:lines.join('\n')};
+    const as=g(/^\s*Art\s*:\s*(.+)$/im).toLowerCase();
+    const r={id:'',name,portionen:por.replace('.',','),zeit,vor,zutaten:lines.join('\n'),kalt:/^\s*Kalt\s*:\s*ja/im.test(b)};
+    r.art=as.startsWith('fl')?'fleisch':as.startsWith('fi')?'fisch':as.startsWith('veg')?'veg':guessArt(r.zutaten);
     if(ges&&ges!==zeit)r.gesamt=ges;
     if(name&&lines.length)out.push(r);
   });
@@ -382,9 +417,9 @@ function drawQty(){
 }
 function addExtra(name,m,e){
   const k=key(name);
-  const ex=S.extra.find(x=>key(x.name)===k&&x.e===e);
+  const ex=S.extra.find(x=>x.w===wkey(wk)&&key(x.name)===k&&x.e===e);
   if(ex&&ex.m!=null&&m!=null)ex.m+=m;
-  else S.extra.push({id:'x'+Date.now()+Math.floor(Math.random()*999),name,m,e});
+  else S.extra.push({id:'x'+Date.now()+Math.floor(Math.random()*999),name,m,e,w:wkey(wk)});
   save();
 }
 function sheetNew(name){
@@ -442,20 +477,25 @@ document.addEventListener('click',e=>{
   else if(a==='wir'){S.wir=Math.max(1,Math.min(20,S.wir+ +d.d));save();render()}
   else if(a==='zeit'){S.zeit[+d.i]=Math.max(0,Math.min(480,S.zeit[+d.i]+ +d.d));save();render()}
   else if(a==='pick')sheetPick(+d.i);
-  else if(a==='setplan'){S.plan[+d.i]=d.id||null;save();closeSheet();render()}
+  else if(a==='setplan'){const k=dkey(wdays(wk)[+d.i]);if(d.id)S.plan[k]=d.id;else delete S.plan[k];save();closeSheet();render()}
+  else if(a==='wk'){wk=Math.max(-8,Math.min(52,wk+ +d.d));const y=window.scrollY;render();window.scrollTo(0,y)}
+  else if(a==='wk0'){wk=0;render()}
+  else if(a==='flt'){flt.has(d.f)?flt.delete(d.f):flt.add(d.f);if($('#plist')&&$('#over').classList.contains('show')){$('#pflt').innerHTML=fltChips();$('#plist').innerHTML=pickList(+$('#plist [data-i]').dataset.i,$('#pq').value)}else render()}
+  else if(a==='art'){cur.art=d.a;document.querySelectorAll('#e_art button').forEach(b=>b.classList.toggle('on',b.dataset.a===d.a))}
+  else if(a==='kalt'){cur.kalt=!cur.kalt;t.classList.toggle('on',cur.kalt)}
   else if(a==='new')sheetEdit('');
   else if(a==='edit')sheetEdit(d.id);
   else if(a==='vor'){cur.vor=!cur.vor;t.classList.toggle('on',cur.vor)}
   else if(a==='saverez')saveRez();
-  else if(a==='delrez'){if(confirm('Rezept wirklich löschen?')){S.rezepte=S.rezepte.filter(r=>r.id!==cur.id);S.plan=S.plan.map(p=>p===cur.id?null:p);save();closeSheet();render()}}
+  else if(a==='delrez'){if(confirm('Rezept wirklich löschen?')){S.rezepte=S.rezepte.filter(r=>r.id!==cur.id);Object.keys(S.plan).forEach(k=>{if(S.plan[k]===cur.id)delete S.plan[k]});save();closeSheet();render()}}
   else if(a==='close')closeSheet();
   else if(a==='import')sheetImport();
   else if(a==='copyprompt'){(navigator.clipboard?navigator.clipboard.writeText(PROMPT):Promise.reject()).then(()=>toast('Kopiert')).catch(()=>{const ta=document.createElement('textarea');ta.value=PROMPT;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Kopiert')}catch(x){toast('Kopieren nicht möglich')}ta.remove()})}
   else if(a==='impcheck')impCheck();
   else if(a==='impsave'){impList.forEach(r=>{r.id=nextId();S.rezepte.push(r)});save();closeSheet();render();toast(impList.length+' Rezept(e) gespeichert')}
-  else if(a==='check'){if(e.target.closest('[data-act="delx"]'))return;const k=d.k;if(S.haken[k])delete S.haken[k];else S.haken[k]=true;save();const y=window.scrollY;render();window.scrollTo(0,y)}
-  else if(a==='delx'){const it=items().find(i=>i.k===d.k);if(it){S.extra=S.extra.filter(x=>!it.xid.includes(x.id));delete S.haken[d.k];save();const y=window.scrollY;render();window.scrollTo(0,y)}}
-  else if(a==='clean'){const all=items();S.extra=S.extra.filter(x=>{const it=all.find(i=>i.xid.includes(x.id));return !(it&&S.haken[it.k]&&it.xid.length===all.filter(z=>z.k===it.k).length)});S.haken={};save();render()}
+  else if(a==='check'){if(e.target.closest('[data-act="delx"]'))return;const k=d.k;if(hk()[k])delete hk()[k];else hk()[k]=true;save();const y=window.scrollY;render();window.scrollTo(0,y)}
+  else if(a==='delx'){const it=items().find(i=>i.k===d.k);if(it){S.extra=S.extra.filter(x=>!it.xid.includes(x.id));delete hk()[d.k];save();const y=window.scrollY;render();window.scrollTo(0,y)}}
+  else if(a==='clean'){const all=items();S.extra=S.extra.filter(x=>{const it=all.find(i=>i.xid.includes(x.id));return !(it&&hk()[it.k]&&it.xid.length===all.filter(z=>z.k===it.k).length)});hk()[wkey(wk)]={};save();render()}
   else if(a==='sug')sheetQty(d.n);
   else if(a==='addgo'){const v=$('#addin').value.trim();if(!v)return;const c=find(v);c?sheetQty(c.n):sheetNew(v)}
   else if(a==='newart')sheetNew(d.n);

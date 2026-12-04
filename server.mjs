@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 const R = '/srv';
 fs.mkdirSync(R, { recursive: true });
 const B = 'https://raw.githubusercontent.com/MariaAuer3/essensplaner/main/';
-for (const f of ['index.html', 'sw.js', 'manifest.webmanifest']) { const x = await fetch(B + f); if (!x.ok) throw new Error('Laden fehlgeschlagen: ' + f); fs.writeFileSync(R + '/' + f, Buffer.from(await x.arrayBuffer())); }
+for (const f of ['index.html', 'sw.js', 'manifest.webmanifest']) { const x = await fetch(B + f + '?t=' + Date.now()); if (!x.ok) throw new Error('Laden fehlgeschlagen: ' + f); fs.writeFileSync(R + '/' + f, Buffer.from(await x.arrayBuffer())); }
 function crc(b) { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; }
 function chunk(t, d) { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); }
 function icon(s) {
