@@ -44,7 +44,7 @@ input,textarea,select{font:inherit;color:inherit}
 .search{width:100%;min-height:46px;border:1px solid #EDE6DC;border-radius:12px;padding:0 14px;background:#fff;margin-bottom:10px}
 .rrow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid #EDE6DC;background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;min-height:56px}
 .rrow b{font-weight:800}
-.pill{display:inline-block;font-size:12px;font-weight:800;border-radius:20px;padding:3px 10px;background:#A8DDBE}
+.pill{display:inline-block;white-space:nowrap;flex:none;font-size:12px;font-weight:800;border-radius:20px;padding:3px 10px;background:#A8DDBE}
 .gh{margin:16px 2px 8px}
 .gh span{display:inline-block;font-weight:800;font-size:14px;border-radius:20px;padding:4px 12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -113,6 +113,7 @@ pre{white-space:pre-wrap;font:inherit;margin:0}
 .pt.on{background:#B5482C;color:#fff}
 .seg.typ{margin-bottom:8px;background:rgba(255,255,255,.45)}
 .seg.typ button{font-size:13px;min-height:38px;padding:0 4px}
+.shx{position:sticky;top:0;float:right;width:42px;height:42px;border-radius:50%;border:0;background:#EFE8DD;font-size:18px;font-weight:800;color:#2D2A32;margin:-4px -4px 4px 10px;z-index:3;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;margin:0 0 10px}
 .wnav b{font-weight:800;font-size:17px}
 .chip.f.on{background:#B5482C;color:#fff;outline:0}
@@ -361,7 +362,7 @@ function chips(q,all){
   return h;
 }
 /* ========== Sheets ========== */
-function openSheet(html){$('#sheet').innerHTML=html;$('#over').classList.add('show')}
+function openSheet(html){$('#sheet').innerHTML='<button class="shx" data-act="close" aria-label="Schließen">✕</button>'+html;$('#sheet').scrollTop=0;$('#over').classList.add('show')}
 function closeSheet(){$('#over').classList.remove('show')}
 function sheetPick(i){
   const l=S.rezepte.slice().sort((a,b)=>a.name.localeCompare(b.name,'de'));
@@ -390,7 +391,7 @@ function sheetView(id){
   <div class="muted">Aktiv ${r.zeit} Min${r.gesamt&&r.gesamt!==r.zeit?' · gesamt '+r.gesamt+' Min':''}${r.vor?' · vorbereitbar':''}</div>
   <div class="card" style="margin-top:12px"><b>Zutaten für ${S.wir} ${S.wir==1?'Person':'Personen'}</b>${S.wir!=p?`<div class="muted">Rezept ist für ${esc(r.portionen)}, umgerechnet</div>`:''}<ul class="zl" style="margin-top:6px">${z.map(x=>`<li><span>${fq(x.m==null?null:x.m*f,x.e)}</span>${esc(x.n)}</li>`).join('')}</ul></div>
   <div class="card"><b>Zubereitung</b>${st.length?`<ol class="sl" style="margin-top:6px">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'<div class="muted" style="margin-top:4px">Noch keine Zubereitung. Über Bearbeiten ergänzen.</div>'}</div>
-  <div class="acts"><button class="btn sec" data-act="close">Schließen</button><button class="btn" data-act="edit" data-id="${r.id}">Bearbeiten</button></div>`);
+  <div class="acts"><button class="btn" data-act="edit" data-id="${r.id}">Bearbeiten</button></div>`);
 }
 let cur=null;
 function sheetEdit(id){
@@ -457,8 +458,7 @@ function sheetImport(){
   openSheet(`<h2>Rezept importieren</h2>
   <div class="card"><b>1. Anweisung kopieren</b><div class="muted" style="margin:4px 0 8px">Enthält alle Regeln für die KI.</div><button class="btn" data-act="copyprompt">Anweisung kopieren</button></div>
   <div class="card"><b>2. Foto senden</b><div class="muted">Öffne Gemini oder ChatGPT, füge die Anweisung ein und hänge das Foto des Rezepts an.</div></div>
-  <div class="card"><b>3. Antwort einfügen</b><textarea class="in" id="imp" placeholder="Antwort der KI hier einfügen"></textarea><button class="btn sec" style="margin-top:8px;width:100%" data-act="impcheck">Prüfen</button><div id="impprev"></div></div>
-  <div class="acts"><button class="btn sec" data-act="close">Schließen</button></div>`);
+  <div class="card"><b>3. Antwort einfügen</b><textarea class="in" id="imp" placeholder="Antwort der KI hier einfügen"></textarea><button class="btn sec" style="margin-top:8px;width:100%" data-act="impcheck">Prüfen</button><div id="impprev"></div></div>`);
 }
 function parseImport(t){
   const out=[];
@@ -521,8 +521,7 @@ function sheetSettings(){
   <div class="card"><b>Reihenfolge der Produktgruppen</b><div class="muted" style="margin-bottom:8px">So ist die Einkaufsliste sortiert. Am besten wie im Laden.</div>${S.order.map((gi,p)=>`<div class="ord"><span class="l" style="background:${G[gi][1]}">${G[gi][2]} ${G[gi][0]}</span><button data-act="ordm" data-p="${p}" data-d="-1">↑</button><button data-act="ordm" data-p="${p}" data-d="1">↓</button></div>`).join('')}</div>
   <div class="card"><b>Sicherung</b><div class="muted" style="margin-bottom:8px">Alle Rezepte, Plan und Liste als Datei sichern oder laden.</div><div class="acts" style="margin:0"><button class="btn" data-act="share">Senden (z. B. WhatsApp)</button></div><div class="acts"><button class="btn sec" data-act="export">Als Datei speichern</button><button class="btn sec" data-act="loadfile">Sicherung laden</button></div></div>
   ${standalone()?'':`<div class="card" style="background:#E3F3E8"><b>📲 App installieren</b>${instBody()}</div>`}
-  <div class="card"><b>Umrechnung</b><div class="muted">Zwiebel und Karotte 100 g, Apfel 150 g, Paprika 200 g je Stück. Damit werden Stück und Gramm auf der Liste zusammengezählt.</div></div>
-  <div class="acts"><button class="btn sec" data-act="close">Schließen</button></div>`);
+  <div class="card"><b>Umrechnung</b><div class="muted">Zwiebel und Karotte 100 g, Apfel 150 g, Paprika 200 g je Stück. Damit werden Stück und Gramm auf der Liste zusammengezählt.</div></div>`);
 }
 function backupData(){return {rezepte:S.rezepte,zeit:S.zeit,typ:S.typ,plan:S.plan,extra:S.extra,haken:S.haken,wir:S.wir,order:S.order,eigene:S.eigene}}
 function backupFile(){return new File([JSON.stringify(backupData(),null,1)],'essensplaner-sicherung-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'})}
