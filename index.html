@@ -110,6 +110,8 @@ pre{white-space:pre-wrap;font:inherit;margin:0}
 .pt span{font-size:26px;line-height:1}
 .pt b{font-weight:700;font-size:13px;line-height:1.15;overflow-wrap:anywhere;hyphens:auto}
 .pt.on{background:#B5482C;color:#fff}
+.seg.typ{margin-bottom:8px}
+.seg.typ button{font-size:13px;min-height:38px;padding:0 4px}
 .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;margin:0 0 10px}
 .wnav b{font-weight:800;font-size:17px}
 .chip.f.on{background:#B5482C;color:#fff;outline:0}
@@ -182,6 +184,7 @@ let S=load();
 function fix(d){
   d.rezepte=Array.isArray(d.rezepte)?d.rezepte:[];
   d.zeit=(Array.isArray(d.zeit)&&d.zeit.length==7)?d.zeit:[60,60,60,60,60,90,90];
+  d.typ=(Array.isArray(d.typ)&&d.typ.length==7)?d.typ:d.zeit.map(z=>z<=30?'s':z<=60?'n':'v');
   if(Array.isArray(d.plan)){const o={},w=wdays(0);d.plan.forEach((id,i)=>{if(id&&w[i])o[dkey(w[i])]=id});d.plan=o}
   d.plan=(d.plan&&typeof d.plan==='object')?d.plan:{};
   d.rezepte.forEach(r=>{if(!r.art)r.art=guessArt(r.zutaten);if(r.kalt==null)r.kalt=guessKalt(r.name);if(r.suppe==null)r.suppe=guessSuppe(r.name);if(!r.schritte){const o=START.rezepte.find(x=>x.name===r.name);if(o)r.schritte=o.schritte}});
@@ -283,11 +286,13 @@ function vWoche(){
   S.zeit.forEach((z,i)=>{
     const dk=dkey(days[i]);const r=S.plan[dk]&&recipe(S.plan[dk]);
     const ges=r?(r.gesamt||r.zeit):0;
-    h+=`<div class="card day ${dk===today?'today':''}" style="--c:${DAYC[i]}"><div class="dayh"><strong>${TAGE[i]} <span class="muted">${days[i].getDate()}.${days[i].getMonth()+1}.</span>${dk===today?' <span class="pill">heute</span>':''}</strong><div class="step"><button data-act="zeit" data-i="${i}" data-d="-15">−</button><b>${z} Min</b><button data-act="zeit" data-i="${i}" data-d="15">+</button></div></div>`;
+    h+=`<div class="card day ${dk===today?'today':''}" style="--c:${DAYC[i]}"><div class="dayh"><strong>${TAGE[i]} <span class="muted">${days[i].getDate()}.${days[i].getMonth()+1}.</span>${dk===today?' <span class="pill">heute</span>':''}</strong></div><div class="seg typ">${TYP.map(x=>`<button class="${S.typ[i]===x[0]?'on':''}" data-act="typ" data-i="${i}" data-t="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>`;
     h+=`<button class="pick" data-act="pick" data-i="${i}">${r?ic(r)+' '+esc(r.name):'+ Gericht wählen'}</button>`;
     if(r){
-      h+=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="muted">Aktiv ${r.zeit} Min${ges!==r.zeit?' · gesamt '+ges+' Min':''} · Zeit heute ${z} Min</span><button class="btn sec" style="min-height:38px;padding:0 12px;flex:none" data-act="view" data-id="${r.id}">📖 Rezept</button></div>`;
-      if(r.vor&&r.zeit>z)h+=`<div class="tip">💡 Tipp: Zum Vorbereiten an einem anderen Tag geeignet.</div>`;
+      h+=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="muted">Aktiv ${r.zeit} Min${ges!==r.zeit?' · gesamt '+ges+' Min':''} </span><button class="btn sec" style="min-height:38px;padding:0 12px;flex:none" data-act="view" data-id="${r.id}">📖 Rezept</button></div>`;
+      const f=fit(r,S.typ[i]),lim=LIM[S.typ[i]];
+      if(f===1)h+=`<div class="tip">🍲 Braucht ${gz(r)} Min bis zum Essen, heute sind bis ${lim} Min geplant. Lässt sich vorkochen, z. B. am Vortag oder Wochenende.</div>`;
+      else if(f===2)h+=`<div class="tip" style="background:#FBE0D8">⚠️ Braucht ${gz(r)} Min bis zum Essen, heute sind bis ${lim} Min geplant. Lieber an einem Tag mit mehr Zeit kochen.</div>`;
     }
     h+='</div>';
   });
@@ -359,12 +364,19 @@ function openSheet(html){$('#sheet').innerHTML=html;$('#over').classList.add('sh
 function closeSheet(){$('#over').classList.remove('show')}
 function sheetPick(i){
   const l=S.rezepte.slice().sort((a,b)=>a.name.localeCompare(b.name,'de'));
-  openSheet(`<h2>${TAGE[i]}: Gericht wählen</h2><input class="search" id="pq" placeholder="Suchen"><div id="pflt">${fltChips()}</div><div id="plist">${pickList(i,'')}</div>`);
+  openSheet(`<h2>${TAGE[i]}: Gericht wählen</h2><div class="muted" style="margin:-6px 0 8px">${TYP.find(x=>x[0]===S.typ[i])[1]} ${TYP.find(x=>x[0]===S.typ[i])[2]} (${TYP.find(x=>x[0]===S.typ[i])[3]} bis zum Essen). Passende Gerichte stehen oben.</div><input class="search" id="pq" placeholder="Suchen"><div id="pflt">${fltChips()}</div><div id="plist">${pickList(i,'')}</div>`);
 }
+const TYP=[['s','⚡','Schnell','bis 30 Min'],['n','🍳','Normal','bis 60 Min'],['v','🕰️','Viel Zeit','ohne Grenze']];
+const LIM={s:30,n:60,v:1e9};
+function gz(r){return r.gesamt||r.zeit||0}
+function fit(r,t){return gz(r)<=LIM[t]?0:r.vor?1:2}
+const FITB=[['✅','passt','#DDF2E3'],['🍲','vorkochen','#FFF3D6'],['⚠️','zu lang','#FBE0D8']];
+function fitTag(r,t){const f=FITB[fit(r,t)];return `<span class="pill" style="background:${f[2]}">${f[0]} ${f[1]}</span>`}
 function pickList(i,q){
   q=q.toLowerCase();
   let h=`<button class="rrow" data-act="setplan" data-i="${i}" data-id=""><b>Kein Gericht</b></button>`;
-  S.rezepte.filter(r=>r.name.toLowerCase().includes(q)&&passF(r)).sort((a,b)=>a.name.localeCompare(b.name,'de')).forEach(r=>{h+=`<button class="rrow" data-act="setplan" data-i="${i}" data-id="${r.id}"><span><b>${ic(r)} ${esc(r.name)}</b><br><span class="muted">${r.zeit} Min aktiv</span></span>${r.vor?'<span class="pill">vorbereitbar</span>':''}</button>`});
+  const t=S.typ[i];
+  S.rezepte.filter(r=>r.name.toLowerCase().includes(q)&&passF(r)).sort((a,b)=>fit(a,t)-fit(b,t)||a.name.localeCompare(b.name,'de')).forEach(r=>{h+=`<button class="rrow" data-act="setplan" data-i="${i}" data-id="${r.id}"><span><b>${ic(r)} ${esc(r.name)}</b><br><span class="muted">${r.zeit} Min aktiv${gz(r)!==r.zeit?' · '+gz(r)+' gesamt':''}</span></span>${fitTag(r,t)}</button>`});
   return h;
 }
 function fq(m,e){if(m==null)return '';let v;if(e==='g'||e==='ml'){if(m>=1000){m/=1000;e=e==='g'?'kg':'l';v=Math.round(m*10)/10}else v=m<10?Math.round(m*10)/10:Math.round(m/5)*5}else v=Math.round(m*4)/4;return nstr(v)+' '+e}
@@ -509,7 +521,7 @@ function sheetSettings(){
   <div class="card"><b>Umrechnung</b><div class="muted">Zwiebel und Karotte 100 g, Apfel 150 g, Paprika 200 g je Stück. Damit werden Stück und Gramm auf der Liste zusammengezählt.</div></div>
   <div class="acts"><button class="btn sec" data-act="close">Schließen</button></div>`);
 }
-function backupData(){return {rezepte:S.rezepte,zeit:S.zeit,plan:S.plan,extra:S.extra,haken:S.haken,wir:S.wir,order:S.order,eigene:S.eigene}}
+function backupData(){return {rezepte:S.rezepte,zeit:S.zeit,typ:S.typ,plan:S.plan,extra:S.extra,haken:S.haken,wir:S.wir,order:S.order,eigene:S.eigene}}
 function backupFile(){return new File([JSON.stringify(backupData(),null,1)],'essensplaner-sicherung-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'})}
 function doneBackup(){S.lastBackup=Date.now();save();render()}
 async function shareBackup(){
@@ -551,7 +563,7 @@ document.addEventListener('click',e=>{
   const a=t.dataset.act,d=t.dataset;
   if(a==='tab'){tab=d.v;render();window.scrollTo(0,0)}
   else if(a==='wir'){S.wir=Math.max(1,Math.min(20,S.wir+ +d.d));save();render()}
-  else if(a==='zeit'){S.zeit[+d.i]=Math.max(0,Math.min(480,S.zeit[+d.i]+ +d.d));save();render()}
+  else if(a==='typ'){S.typ[+d.i]=d.t;save();const y=window.scrollY;render();window.scrollTo(0,y)}
   else if(a==='pick')sheetPick(+d.i);
   else if(a==='setplan'){const k=dkey(wdays(wk)[+d.i]);if(d.id)S.plan[k]=d.id;else delete S.plan[k];save();closeSheet();render()}
   else if(a==='wk'){wk=Math.max(-8,Math.min(52,wk+ +d.d));const y=window.scrollY;render();window.scrollTo(0,y)}
