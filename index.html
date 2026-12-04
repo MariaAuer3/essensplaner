@@ -518,6 +518,7 @@ function sheetSettings(){
   openSheet(`<h2>Einstellungen</h2>
   <div class="card"><b>Reihenfolge der Produktgruppen</b><div class="muted" style="margin-bottom:8px">So ist die Einkaufsliste sortiert. Am besten wie im Laden.</div>${S.order.map((gi,p)=>`<div class="ord"><span class="l" style="background:${G[gi][1]}">${G[gi][2]} ${G[gi][0]}</span><button data-act="ordm" data-p="${p}" data-d="-1">↑</button><button data-act="ordm" data-p="${p}" data-d="1">↓</button></div>`).join('')}</div>
   <div class="card"><b>Sicherung</b><div class="muted" style="margin-bottom:8px">Alle Rezepte, Plan und Liste als Datei sichern oder laden.</div><div class="acts" style="margin:0"><button class="btn" data-act="share">Senden (z. B. WhatsApp)</button></div><div class="acts"><button class="btn sec" data-act="export">Als Datei speichern</button><button class="btn sec" data-act="loadfile">Sicherung laden</button></div></div>
+  ${standalone()?'':`<div class="card" style="background:#E3F3E8"><b>📲 App installieren</b>${instBody()}</div>`}
   <div class="card"><b>Umrechnung</b><div class="muted">Zwiebel und Karotte 100 g, Apfel 150 g, Paprika 200 g je Stück. Damit werden Stück und Gramm auf der Liste zusammengezählt.</div></div>
   <div class="acts"><button class="btn sec" data-act="close">Schließen</button></div>`);
 }
@@ -550,11 +551,17 @@ const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||na
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;render()});
 window.addEventListener('appinstalled',()=>{dip=null;render()});
+const isAndroid=/android/i.test(navigator.userAgent);
+const inApp=/whatsapp|instagram|fban|fbav|line\//i.test(navigator.userAgent);
+function instBody(){
+  if(dip)return `<div class="muted" style="margin:4px 0 8px">Ein Tipp, dann liegt die App auf dem Startbildschirm und läuft auch ohne Internet.</div><button class="btn" style="width:100%" data-act="inst">📲 Jetzt installieren</button>`;
+  if(isIOS)return `<ol class="sl" style="margin-top:6px"><li>Link in <b>Safari</b> öffnen.</li><li>Unten auf das Teilen-Symbol tippen (Viereck mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm"</b> wählen und „Hinzufügen" tippen.</li></ol>`;
+  if(isAndroid)return `<ol class="sl" style="margin-top:6px">${inApp?'<li>Oben rechts auf ⋮ tippen und <b>„Im Browser öffnen"</b> wählen.</li>':''}<li>In <b>Chrome</b> oben rechts auf ⋮ tippen.</li><li><b>„App installieren"</b> oder „Zum Startbildschirm hinzufügen" wählen.</li></ol>`;
+  return `<div class="muted" style="margin-top:4px">Öffne diesen Link auf dem Handy: Android in Chrome, iPhone in Safari. Dort lässt sich die App auf den Startbildschirm legen.</div>`;
+}
 function installCard(){
   if(standalone()||localStorage.getItem('wp.noinst'))return '';
-  if(dip)return `<div class="card" style="background:#E3F3E8"><b>App auf dem Handy installieren</b><div class="muted" style="margin:4px 0 8px">Dann liegt sie auf dem Startbildschirm und läuft auch ohne Internet.</div><div class="acts" style="margin:0"><button class="btn" data-act="inst">Installieren</button><button class="btn sec" data-act="noinst">Später</button></div></div>`;
-  if(isIOS)return `<div class="card" style="background:#E3F3E8"><b>App installieren</b><div class="muted" style="margin:4px 0 8px">Tippe unten auf das Teilen-Symbol und dann auf „Zum Home-Bildschirm".</div><button class="btn sec" data-act="noinst">Verstanden</button></div>`;
-  return '';
+  return `<div class="card" style="background:#E3F3E8"><b>📲 App aufs Handy holen</b>${instBody()}<button class="btn sec" style="width:100%;margin-top:8px" data-act="noinst">Ausblenden</button><div class="muted" style="margin-top:6px;font-size:13px">Die Anleitung findest du jederzeit unter ⚙️.</div></div>`;
 }
 /* ========== Events ========== */
 document.addEventListener('click',e=>{
