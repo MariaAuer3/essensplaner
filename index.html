@@ -98,13 +98,18 @@ pre{white-space:pre-wrap;font:inherit;margin:0}
 .it small{font-size:12px;color:#4d4955;line-height:1.25}
 .it .q{font-weight:800;white-space:nowrap}
 .it .x{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:#6E6A75;flex:none}
-.it.done .tx,.it.done .q,.it.done .em{opacity:.45}
-.it.done b{text-decoration:line-through}
 .zl{margin:0;padding:0;list-style:none}
 .zl li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #EDE6DC}
 .zl li span{min-width:76px;font-weight:800}
 .sl{margin:0;padding-left:22px}
 .sl li{padding:5px 0 7px;line-height:1.45}
+.cath{font-size:20px;font-weight:800;margin:22px 2px 6px}
+.gh{font-weight:800;font-size:14px;margin:14px 2px 8px}
+.pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.pt{border:0;border-radius:12px;background:var(--c);min-height:78px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+.pt span{font-size:26px;line-height:1}
+.pt b{font-weight:700;font-size:13px;line-height:1.15;overflow-wrap:anywhere;hyphens:auto}
+.pt.on{background:#B5482C;color:#fff}
 .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;margin:0 0 10px}
 .wnav b{font-weight:800;font-size:17px}
 .chip.f.on{background:#B5482C;color:#fff;outline:0}
@@ -128,7 +133,7 @@ const G=[
  ['Obst und Gemüse','#D4EDDA','🥬'],['Brot und Backwaren','#F7E7B4','🍞'],['Grundzutaten','#F9D7C8','🥫'],
  ['Süßes','#F6C9DD','🍫'],['Getränke','#CFE0F7','🥤'],['Milch und Joghurt','#E6DDF7','🥛'],
  ['Eier','#FCEFC0','🥚'],['Käse','#F9E1B0','🧀'],['Fleisch und Wurst','#F6C3BD','🥩'],
- ['Frühstück','#E2D3C2','🥣'],['Tiefkühl','#D2ECF2','🧊'],['Sonstiges','#E8E4DC','🛒']
+ ['Frühstück','#E2D3C2','🥣'],['Tiefkühl','#D2ECF2','🧊'],['Haushalt und Sonstiges','#E8E4DC','🛒'],['Baby und Kind','#FFE0E6','👶'],['Drogerie und Pflege','#D9F0E8','🧴']
 ];
 /* Startsortiment: Gruppe|Emoji|Name|Standardeinheit */
 const CATSRC=`0|🥕|Karotte|Stk;0|🧅|Zwiebel|Stk;0|🧄|Knoblauch|Zehe;0|🥔|Kartoffel|kg;0|🍅|Tomate|Stk;0|🥒|Gurke|Stk;0|🫑|Paprika|Stk;0|🥒|Zucchini|Stk;0|🥬|Lauch|Stk;0|🌱|Frühlingszwiebel|Bund;0|🥬|Weißkohl|Stk;0|🥬|Spitzkohl|Stk;0|🥬|Rotkohl|Stk;0|🥦|Blumenkohl|Stk;0|🥦|Brokkoli|Stk;0|🎃|Kürbis|Stk;0|🎃|Kürbisfleisch|g;0|🥬|Sellerie|Stk;0|🥕|Suppengemüse|g;0|🥕|Gemüse gemischt|g;0|🔴|Radieschen|Bund;0|🥗|Salat|Stk;0|🥬|Spinat|g;0|🍄|Champignon|g;0|🍎|Apfel|Stk;0|🍌|Banane|Stk;0|🍋|Zitrone|Stk;0|🍊|Orange|Stk;0|🍐|Birne|Stk;0|🍇|Trauben|g;0|🍓|Erdbeere|g;0|🫐|Heidelbeere|g;0|🌿|Petersilie|Bund;0|🌿|Schnittlauch|Bund;0|🌿|Basilikum|Bund;0|🌿|Thymian|Bund;0|🌿|Majoran|Bund;0|🌿|Kräuter|Bund;0|🫚|Ingwer|Stk;0|🌶️|Chilischote|Stk;0|🧅|Schalotte|Stk;0|🥑|Avocado|Stk;0|🥬|Kohlrabi|Stk;0|🍠|Süßkartoffel|Stk;0|🥔|Pilze|g;0|🍆|Aubergine|Stk;0|🌽|Mais frisch|Stk;0|🍒|Kirschen|g;0|🥝|Kiwi|Stk;0|🍑|Pfirsich|Stk;0|🍉|Melone|Stk;
@@ -141,8 +146,21 @@ const CATSRC=`0|🥕|Karotte|Stk;0|🧅|Zwiebel|Stk;0|🧄|Knoblauch|Zehe;0|🥔
 7|🧀|Gouda|g;7|🧀|Emmentaler|g;7|🧀|Gruyère|g;7|🧀|Camembert|g;7|🧀|Romadur|g;7|🧀|Parmesan|g;7|🧀|Mozzarella|g;7|🧀|Käse|g;7|🧀|Feta|g;
 8|🥩|Hackfleisch|g;8|🥩|Rinderhackfleisch|g;8|🥩|Rindergulasch|g;8|🥩|Schweinegulasch|g;8|🥩|Schweinefilet|g;8|🥩|Rehfleisch|g;8|🥩|Kalbsbrust|g;8|🥩|Kalbsbrät|g;8|🦴|Kalbsknochen|Stk;8|🍖|Schinken|g;8|🍖|Schinkenspeck|g;8|🥓|Speck|g;8|🥓|Speckwürfel|g;8|🍖|Schinkenwürfel|g;8|🥓|Wammerl|g;8|🌭|Weißwurst|Stk;8|🌭|Bratwurst|Stk;8|🍗|Hähnchen|g;8|🐟|Lachs|g;8|🥩|Leberkäse|g;
 9|🥣|Haferflocken|g;9|🥣|Müsli|Pck;9|☕|Kaffee|Pck;9|🍵|Tee|Pck;9|🍓|Marmelade|Stk;9|🥣|Cornflakes|Pck;
-10|🧊|TK-Spinat|Pck;10|🍕|Pizza TK|Stk;10|🍦|Eis|Pck;10|🧊|TK-Gemüse|Pck;10|🍟|Pommes|Pck;
-11|🧻|Küchenrolle|Pck;11|🧼|Spülmittel|Stk;11|🗑️|Müllbeutel|Pck;11|📄|Backpapier|Stk;11|🧻|Toilettenpapier|Pck;11|🔋|Batterien|Pck`;
+10|🧊|TK-Spinat|Pck;10|🍕|Pizza TK|Stk;10|🍦|Eiscreme|Pck;10|🧊|TK-Gemüse|Pck;10|🍟|Pommes|Pck;
+11|🧻|Küchenrolle|Pck;11|🧼|Spülmittel|Stk;11|🗑️|Müllbeutel|Pck;11|📄|Backpapier|Stk;11|🧻|Toilettenpapier|Pck;11|🔋|Batterien|Pck;
+0|🥗|Rucola|Pck;0|🥗|Feldsalat|g;0|🥬|Eisbergsalat|Stk;0|🍅|Cherrytomate|g;0|🌱|Spargel|kg;0|🥬|Rosenkohl|g;0|🟣|Rote Bete|Pck;0|🌿|Fenchel|Stk;0|🥭|Mango|Stk;0|🍍|Ananas|Stk;0|🍑|Nektarine|Stk;0|🟣|Pflaume|g;0|🍋|Limette|Stk;0|🍇|Himbeere|g;0|🍊|Mandarine|kg;0|🌿|Dill|Bund;0|🌿|Rosmarin|Bund;0|🫛|Erbse|g;0|🫛|Bohne grün|g;0|🧅|Rote Zwiebel|Stk;
+1|🍞|Vollkornbrot|Stk;1|🍘|Knäckebrot|Pck;1|🌯|Wraps|Pck;1|🫓|Fladenbrot|Stk;1|🍞|Zwieback|Pck;1|🍞|Toastbrötchen|Pck;
+2|🍅|Ketchup|Stk;2|🥚|Mayonnaise|Stk;2|🥢|Sojasauce|Stk;2|🫘|Linse|g;2|🫘|Kichererbse|Dose;2|🍚|Couscous|g;2|🍝|Spaghetti|g;2|🥟|Gnocchi|Pck;2|🍝|Spätzle|Pck;2|🥥|Kokosmilch|Dose;2|🐟|Thunfisch|Dose;2|🥒|Gewürzgurke|Stk;2|🫒|Oliven|Stk;2|🌰|Mandel|g;2|🍚|Puderzucker|Pck;2|🥐|Blätterteig|Pck;2|🍕|Pizzateig|Pck;2|🍝|Tortellini|Pck;2|🍚|Basmatireis|g;2|🫙|Pesto|Stk;
+3|🥜|Nüsse|Pck;3|🍘|Reiswaffeln|Pck;3|🍫|Müsliriegel|Pck;3|🍿|Popcorn|Pck;3|🍮|Pudding|Stk;
+4|🧃|Saft|Stk;4|🧃|Apfelschorle|Stk;4|🍫|Kakao|Pck;4|🥤|Cola|Stk;4|🍾|Sekt|Stk;4|🍷|Wein|Stk;4|🥤|Eistee|Stk;
+5|🥛|Hafermilch|l;5|🥛|Skyr|Stk;5|🥛|Kefir|Stk;5|🧀|Mascarpone|g;5|🧀|Ricotta|g;5|🥛|Schlagsahne|ml;5|🥛|Milchreis|Stk;5|🍮|Grießpudding|Stk;
+7|🧀|Bergkäse|g;7|🧀|Scheibenkäse|Pck;7|🧀|Reibekäse|Pck;7|🧀|Halloumi|Pck;7|🧀|Butterkäse|g;
+8|🥪|Aufschnitt|Pck;8|🍕|Salami|Pck;8|🌭|Wiener Würstchen|Pck;8|🍗|Putenbrust|g;8|🥩|Steak|Stk;8|🥩|Schnitzel|Stk;8|🍗|Hähnchenbrust|g;8|🥩|Kassler|g;8|🦐|Garnele|g;8|🐟|Forelle|Stk;8|🍖|Kochschinken|Pck;8|🌭|Wurst|Stk;
+9|🍯|Honig Glas|Stk;9|🥣|Knuspermüsli|Pck;9|☕|Kaffeepads|Pck;9|☕|Kaffeebohnen|Pck;
+10|🐟|Fischstäbchen|Pck;10|🫐|TK-Beeren|Pck;10|🌿|TK-Kräuter|Pck;10|🥟|TK-Maultaschen|Pck;
+11|🧼|Spülmaschinentabs|Pck;11|🧺|Waschmittel|Stk;11|🧺|Weichspüler|Stk;11|📜|Alufolie|Stk;11|📜|Frischhaltefolie|Stk;11|🧊|Gefrierbeutel|Pck;11|🧽|Schwämme|Pck;11|💡|Glühbirne|Stk;11|🧴|Putzmittel|Stk;11|🕯️|Kerzen|Pck;11|🧂|Spülmaschinensalz|Pck;
+12|👶|Windeln|Pck;12|🧻|Feuchttücher|Pck;12|🍎|Quetschies|Stk;12|🥣|Babybrei|Stk;12|🍼|Babymilch|Pck;12|🍪|Kinderkekse|Pck;12|🧴|Wundschutzcreme|Stk;
+13|🪥|Zahnpasta|Stk;13|🪥|Zahnbürste|Stk;13|🧴|Duschgel|Stk;13|🧴|Shampoo|Stk;13|🧼|Seife|Stk;13|🧴|Creme|Stk;13|🤧|Taschentücher|Pck;13|🧴|Deo|Stk;13|🩹|Pflaster|Pck;13|☀️|Sonnencreme|Stk;13|🧻|Wattepads|Pck;13|💊|Vitamine|Pck`;
 const SYN={porree:'Lauch',lauchzwiebel:'Frühlingszwiebel',nelken:'Nelkenpulver',semmel:'Brötchen',eier:'Ei',möhre:'Karotte',möhren:'Karotte',kartoffeln:'Kartoffel',joghurt:'Joghurt',weißkraut:'Weißkohl',kraut:'Weißkohl',semmelbrösel:'Semmelbrösel'};
 const STUECK={zwiebel:100,karott:100,apfel:150,paprika:200};
 const EINH=['g','kg','ml','l','EL','TL','Stk','Pck','Dose','Bund','Zehe','Prise','Stange'];
@@ -171,7 +189,8 @@ function fix(d){
   d.haken=(d.haken&&typeof d.haken==='object')?d.haken:{};
   if(Object.values(d.haken).some(v=>v===true))d.haken={[wkey(0)]:d.haken};
   d.wir=d.wir||4;
-  d.order=(Array.isArray(d.order)&&d.order.length==12)?d.order:[...Array(12).keys()];
+  d.order=Array.isArray(d.order)?d.order.filter(x=>x>=0&&x<G.length):[];for(let i=0;i<G.length;i++)if(!d.order.includes(i))d.order.push(i);
+  d.recent=Array.isArray(d.recent)?d.recent:[];
   d.eigene=Array.isArray(d.eigene)?d.eigene:[];
   d.lastBackup=d.lastBackup||Date.now();
   return d;
@@ -295,18 +314,33 @@ function vEinkauf(){
   if(all.length){
     h+=`<div class="muted">${done} von ${all.length} erledigt</div><div class="bar"><i style="width:${all.length?done/all.length*100:0}%"></i></div>`;
   }else h+=`<div class="card muted">Die Liste ist leer. Plane Gerichte in der Woche oder füge oben Artikel hinzu.</div>`;
+  const row=i=>`<button class="it ${hk()[i.k]?'done':''}" data-act="check" data-k="${esc(i.k)}"><span class="ck">${hk()[i.k]?'✓':''}</span><span class="em">${emojiOf(i.name)}</span><span class="tx" lang="de"><b>${esc(i.name)}</b>${i.fuer.length?`<small>für ${esc(i.fuer.join(', '))}</small>`:''}</span><span class="q">${fmt(i.m,i.e)}</span>${i.xid.length?`<span class="x" data-act="delx" data-k="${esc(i.k)}" role="button" aria-label="Entfernen">✕</span>`:''}</button>`;
+  const srt=(a,b)=>a.name.localeCompare(b.name,'de');
   S.order.forEach(gi=>{
-    const l=all.filter(i=>groupOf(i.name)===gi).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+    const l=all.filter(i=>!hk()[i.k]&&groupOf(i.name)===gi).sort(srt);
     if(!l.length)return;
-    h+=`<section class="grp" style="--c:${G[gi][1]}"><div class="grph">${G[gi][2]} ${G[gi][0]}<span>${l.filter(i=>hk()[i.k]).length} von ${l.length}</span></div>`;
-    l.forEach(i=>{
-      h+=`<button class="it ${hk()[i.k]?'done':''}" data-act="check" data-k="${esc(i.k)}"><span class="ck">${hk()[i.k]?'✓':''}</span><span class="em">${emojiOf(i.name)}</span><span class="tx" lang="de"><b>${esc(i.name)}</b>${i.fuer.length?`<small>für ${esc(i.fuer.join(', '))}</small>`:''}</span><span class="q">${fmt(i.m,i.e)}</span>${i.xid.length?`<span class="x" data-act="delx" data-k="${esc(i.k)}" role="button" aria-label="Entfernen">✕</span>`:''}</button>`;
-    });
-    h+='</section>';
+    h+=`<section class="grp" style="--c:${G[gi][1]}"><div class="grph">${G[gi][2]} ${G[gi][0]}<span>${l.length}</span></div>${l.map(row).join('')}</section>`;
   });
-  if(all.length)h+=`<div class="acts"><button class="btn sec" data-act="clean">Erledigte entfernen</button></div>`;
+  if(all.length&&done===all.length)h+=`<div class="card" style="text-align:center"><b>Alles im Wagen 🎉</b></div>`;
+  const dl=all.filter(i=>hk()[i.k]).sort((a,b)=>S.order.indexOf(groupOf(a.name))-S.order.indexOf(groupOf(b.name))||srt(a,b));
+  if(dl.length)h+=`<section class="grp" style="--c:#EFE8DD"><div class="grph">✓ Im Wagen<span>${dl.length}</span></div>${dl.map(row).join('')}</section><div class="acts" style="margin-top:0"><button class="btn sec" data-act="clean">Erledigte entfernen</button></div>`;
+  h+=catalog(all);
   return h+'</div>';
 }
+function catalog(all){
+  const have=new Set(all.filter(i=>!hk()[i.k]).map(i=>key(i.name)));
+  const pool=S.eigene.concat(CAT);const seen=new Set();
+  const tile=c=>`<button class="pt ${have.has(key(c.n))?'on':''}" style="--c:${G[c.g][1]}" data-act="pt" data-n="${esc(c.n)}"><span>${c.em||G[c.g][2]}</span><b lang="de">${esc(c.n)}</b></button>`;
+  let h=`<h2 class="cath">Produkte</h2><div class="muted" style="margin:-4px 2px 10px">Antippen setzt es auf die Liste, nochmal antippen nimmt es wieder runter. Menge über das Suchfeld oben.</div>`;
+  const rec=S.recent.map(n=>pool.find(c=>key(c.n)===key(n))).filter(Boolean);
+  if(rec.length)h+=`<div class="gh">🕘 Zuletzt verwendet</div><div class="pts">${rec.map(tile).join('')}</div>`;
+  S.order.forEach(gi=>{
+    const l=pool.filter(c=>c.g===gi&&!seen.has(key(c.n))&&seen.add(key(c.n))).sort((a,b)=>a.n.localeCompare(b.n,'de'));
+    if(l.length)h+=`<div class="gh">${G[gi][2]} ${G[gi][0]}</div><div class="pts">${l.map(tile).join('')}</div>`;
+  });
+  return h;
+}
+function remember(n){S.recent=[n].concat(S.recent.filter(x=>key(x)!==key(n))).slice(0,12)}
 function chips(q,all){
   q=q.trim();const ql=q.toLowerCase();
   const have=new Set(all.map(i=>key(i.name)));
@@ -457,6 +491,7 @@ function drawQty(){
   <div class="acts"><button class="btn sec" data-act="close">Abbrechen</button><button class="btn" data-act="qadd">Zur Liste</button></div>`);
 }
 function addExtra(name,m,e){
+  remember(name);
   const k=key(name);
   const ex=S.extra.find(x=>x.w===wkey(wk)&&key(x.name)===k&&x.e===e);
   if(ex&&ex.m!=null&&m!=null)ex.m+=m;
@@ -540,6 +575,11 @@ document.addEventListener('click',e=>{
   else if(a==='delx'){const it=items().find(i=>i.k===d.k);if(it){S.extra=S.extra.filter(x=>!it.xid.includes(x.id));delete hk()[d.k];save();const y=window.scrollY;render();window.scrollTo(0,y)}}
   else if(a==='clean'){const all=items();S.extra=S.extra.filter(x=>{const it=all.find(i=>i.xid.includes(x.id));return !(it&&hk()[it.k]&&it.xid.length===all.filter(z=>z.k===it.k).length)});hk()[wkey(wk)]={};save();render()}
   else if(a==='sug')sheetQty(d.n);
+  else if(a==='pt'){const k=key(d.n),w=wkey(wk);const mine=S.extra.filter(x=>x.w===w&&key(x.name)===k);const it=items().find(i=>key(i.name)===k&&!hk()[i.k]);
+    if(mine.length&&!(it&&it.fuer.length)){S.extra=S.extra.filter(x=>!mine.includes(x));save();toast(d.n+' entfernt')}
+    else if(it){toast(d.n+' steht schon auf der Liste')}
+    else{const c=find(d.n);addExtra(c?c.n:d.n,null,'');toast(d.n+' auf der Liste')}
+    const y=window.scrollY;render();window.scrollTo(0,y)}
   else if(a==='addgo'){const v=$('#addin').value.trim();if(!v)return;const c=find(v);c?sheetQty(c.n):sheetNew(v)}
   else if(a==='newart')sheetNew(d.n);
   else if(a==='ng'){qs.g=+d.g;sheetNew(qs.n)}
@@ -548,7 +588,7 @@ document.addEventListener('click',e=>{
   else if(a==='qu'){qs.e=d.u;qs.m=qs.e==='g'||qs.e==='ml'?250:1;drawQty()}
   else if(a==='qadd'){addExtra(qs.n,qs.m,qs.e);closeSheet();vEinkauf.q='';render();toast(qs.n+' hinzugefügt')}
   else if(a==='settings')sheetSettings();
-  else if(a==='ordm'){const p=+d.p,q=p+ +d.d;if(q<0||q>11)return;const o=S.order;[o[p],o[q]]=[o[q],o[p]];save();sheetSettings();render()}
+  else if(a==='ordm'){const p=+d.p,q=p+ +d.d;if(q<0||q>=G.length)return;const o=S.order;[o[p],o[q]]=[o[q],o[p]];save();sheetSettings();render()}
   else if(a==='inst'){if(dip){dip.prompt();dip.userChoice.then(()=>{dip=null;render()})}}
   else if(a==='noinst'){try{localStorage.setItem('wp.noinst','1')}catch(x){}render()}
   else if(a==='export')exportJson();
