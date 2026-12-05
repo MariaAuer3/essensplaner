@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 const R = '/tmp/srv';
 fs.mkdirSync(R, { recursive: true });
 const B = 'https://api.github.com/repos/MariaAuer3/essensplaner/contents/';
-for (const f of ['index.html', 'sw.js', 'manifest.webmanifest']) { const x = await fetch(B + f + '?ref=main', { headers: { Accept: 'application/vnd.github.raw', 'User-Agent': 'essensplaner' } }); if (!x.ok) throw new Error('Laden fehlgeschlagen: ' + f); fs.writeFileSync(R + '/' + f, Buffer.from(await x.arrayBuffer())); }
+for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'icon.svg']) { const x = await fetch(B + f + '?ref=main', { headers: { Accept: 'application/vnd.github.raw', 'User-Agent': 'essensplaner' } }); if (!x.ok) throw new Error('Laden fehlgeschlagen: ' + f); fs.writeFileSync(R + '/' + f, Buffer.from(await x.arrayBuffer())); }
 function crc(b) { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; }
 function chunk(t, d) { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); }
 function icon(s) {
@@ -17,8 +17,6 @@ function icon(s) {
   const h = Buffer.alloc(13); h.writeUInt32BE(s, 0); h.writeUInt32BE(s, 4); h[8] = 8; h[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', h), chunk('IDAT', zlib.deflateSync(px)), chunk('IEND', Buffer.alloc(0))]);
 }
-fs.writeFileSync(R + '/icon-192.png', icon(192));
-fs.writeFileSync(R + '/icon-512.png', icon(512));
 fs.writeFileSync(R + '/robots.txt', 'User-agent: *\nDisallow: /\n');
 const H = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
@@ -29,7 +27,7 @@ const H = {
   'X-Robots-Tag': 'noindex, nofollow',
   'Cross-Origin-Opener-Policy': 'same-origin'
 };
-const T = { txt: 'text/plain; charset=utf-8', html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', png: 'image/png' };
+const T = { txt: 'text/plain; charset=utf-8', html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webmanifest: 'application/manifest+json', png: 'image/png', svg: 'image/svg+xml' };
 http.createServer((q, r) => {
   let p = q.url.split('?')[0];
   if (p === '/') p = '/index.html';
