@@ -248,30 +248,37 @@ function recipe(id){return S.rezepte.find(r=>r.id===id)}
 /* ========== Einkaufsliste berechnen ========== */
 function items(){
   const map=new Map();
-  const add=(name,m,e,fuer,xid)=>{
-    name=String(name).trim();
+  const norm=(name,m,e)=>{
     if(m!=null){if(e==='kg'){m*=1000;e='g'}if(e==='l'){m*=1000;e='ml'}}
-    const k0=key(name),st=STUECK[k0];
+    const st=STUECK[key(name)];
     if(m!=null&&st&&e==='g'){m=m/st;e='Stk'}
-    const k=k0+'|'+(m==null?'':e);
-    let it=map.get(k);
-    if(!it){it={k,name,m:m==null?null:0,e:m==null?'':e,fuer:[],xid:[]};map.set(k,it)}
-    if(m!=null)it.m+=m;
-    if(fuer&&!it.fuer.includes(fuer))it.fuer.push(fuer);
-    if(xid)it.xid.push(xid);
+    return [m,e];
   };
   wdays(wk).forEach(dd=>{const id=S.plan[dkey(dd)];
     const r=id&&recipe(id);if(!r)return;
-    const p=parseFloat(String(r.portionen).replace(',','.'))||4;
-    const f=S.wir/p;
+    const p=parseFloat(String(r.portionen).replace(',','.'))||4,f=S.wir/p;
     String(r.zutaten||'').split('\n').forEach(l=>{
       const z=parseLine(l);if(!z)return;
-      add(z.n,z.m==null?null:z.m*f,z.e,r.name);
+      const name=z.n.trim(),k='r|'+key(name);
+      let it=map.get(k);
+      if(!it){it={k,name,mu:{},fuer:[],xid:[]};map.set(k,it)}
+      if(z.m!=null){const [m,e]=norm(name,z.m*f,z.e);it.mu[e]=(it.mu[e]||0)+m}
+      if(!it.fuer.includes(r.name))it.fuer.push(r.name);
     });
   });
-  S.extra.filter(x=>x.w===wkey(wk)).forEach(x=>add(x.name,x.m==null?null:x.m,x.e,'',x.id));
-  return [...map.values()];
+  S.extra.filter(x=>x.w===wkey(wk)).forEach(x=>{
+    const name=String(x.name).trim();const [m,e]=x.m==null?[null,'']:norm(name,x.m,x.e);
+    const k='x|'+key(name)+'|'+e;
+    let it=map.get(k);
+    if(!it){it={k,name,m:m==null?null:0,e,fuer:[],xid:[],own:true};map.set(k,it)}
+    if(m!=null)it.m+=m;
+    it.xid.push(x.id);
+  });
+  const all=[...map.values()];
+  all.forEach(i=>{if(i.own&&map.has('r|'+key(i.name)))i.dup=true});
+  return all;
 }
+function qty(i){if(i.mu)return Object.entries(i.mu).map(([e,m])=>fmt(m,e)).join(' + ');return fmt(i.m,i.e)}
 /* ========== Ansichten ========== */
 function render(){
   const v={woche:vWoche,rezepte:vRezepte,einkauf:vEinkauf}[tab]();
@@ -330,7 +337,7 @@ function vEinkauf(){
   if(all.length){
     h+=`<div class="muted">${done} von ${all.length} erledigt</div><div class="bar"><i style="width:${all.length?done/all.length*100:0}%"></i></div>`;
   }else h+=`<div class="card muted">Die Liste ist leer. Plane Gerichte in der Woche oder füge oben Artikel hinzu.</div>`;
-  const row=i=>`<button class="it ${hk()[i.k]?'done':''}" data-act="check" data-k="${esc(i.k)}"><span class="ck">${hk()[i.k]?'✓':''}</span><span class="em">${emojiOf(i.name)}</span><span class="tx" lang="de"><b>${esc(i.name)}</b>${i.fuer.length?`<small>für ${esc(i.fuer.join(', '))}</small>`:''}</span><span class="q">${fmt(i.m,i.e)}</span>${i.xid.length?`<span class="x" data-act="delx" data-k="${esc(i.k)}" role="button" aria-label="Entfernen">✕</span>`:''}</button>`;
+  const row=i=>`<button class="it ${hk()[i.k]?'done':''}" data-act="check" data-k="${esc(i.k)}"><span class="ck">${hk()[i.k]?'✓':''}</span><span class="em">${emojiOf(i.name)}</span><span class="tx" lang="de"><b>${esc(i.name)}</b>${i.fuer.length?`<small>für ${esc(i.fuer.join(', '))}</small>`:i.dup?'<small>zusätzlich</small>':''}</span><span class="q">${qty(i)}</span>${i.xid.length?`<span class="x" data-act="delx" data-k="${esc(i.k)}" role="button" aria-label="Entfernen">✕</span>`:''}</button>`;
   const srt=(a,b)=>a.name.localeCompare(b.name,'de');
   S.order.forEach(gi=>{
     const l=all.filter(i=>!hk()[i.k]&&groupOf(i.name)===gi).sort(srt);
@@ -349,7 +356,7 @@ function listText(){
   S.order.forEach(gi=>{
     const l=all.filter(i=>groupOf(i.name)===gi).sort((a,b)=>a.name.localeCompare(b.name,'de'));
     if(!l.length)return;
-    t+=`\n${G[gi][2]} *${G[gi][0]}*\n`+l.map(i=>'▫️ '+i.name+(i.m!=null?' ('+fmt(i.m,i.e)+')':'')).join('\n')+'\n';
+    t+=`\n${G[gi][2]} *${G[gi][0]}*\n`+l.map(i=>'▫️ '+i.name+(qty(i)?' ('+qty(i)+')':'')+(i.dup?' zusätzlich':'')).join('\n')+'\n';
   });
   return t;
 }
@@ -360,7 +367,7 @@ async function sendList(){
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
 }
 function catalog(all){
-  const have=new Set(all.filter(i=>!hk()[i.k]).map(i=>key(i.name)));
+  const have=new Set(all.filter(i=>i.own&&!hk()[i.k]).map(i=>key(i.name)));
   const pool=S.eigene.concat(CAT);const seen=new Set();
   const tile=c=>`<button class="pt ${have.has(key(c.n))?'on':''}" style="--c:${G[c.g][1]}" data-act="pt" data-n="${esc(c.n)}"><span>${c.em||G[c.g][2]}</span><b lang="de">${esc(c.n)}</b></button>`;
   let h=`<h2 class="cath">Produkte</h2><div class="muted" style="margin:-4px 2px 10px">Antippen setzt es auf die Liste, nochmal antippen nimmt es wieder runter. Menge über das Suchfeld oben.</div>`;
@@ -620,10 +627,9 @@ document.addEventListener('click',e=>{
   else if(a==='delx'){const it=items().find(i=>i.k===d.k);if(it){S.extra=S.extra.filter(x=>!it.xid.includes(x.id));delete hk()[d.k];save();const y=window.scrollY;render();window.scrollTo(0,y)}}
   else if(a==='clean'){const all=items();S.extra=S.extra.filter(x=>{const it=all.find(i=>i.xid.includes(x.id));return !(it&&hk()[it.k]&&it.xid.length===all.filter(z=>z.k===it.k).length)});hk()[wkey(wk)]={};save();render()}
   else if(a==='sug')sheetQty(d.n);
-  else if(a==='pt'){const k=key(d.n),w=wkey(wk);const mine=S.extra.filter(x=>x.w===w&&key(x.name)===k);const it=items().find(i=>key(i.name)===k&&!hk()[i.k]);
-    if(mine.length&&!(it&&it.fuer.length)){S.extra=S.extra.filter(x=>!mine.includes(x));save();toast(d.n+' entfernt')}
-    else if(it){toast(d.n+' steht schon auf der Liste')}
-    else{const c=find(d.n);addExtra(c?c.n:d.n,null,'');toast(d.n+' auf der Liste')}
+  else if(a==='pt'){const k=key(d.n),w=wkey(wk);const mine=S.extra.filter(x=>x.w===w&&key(x.name)===k);const inRez=items().some(i=>i.mu&&key(i.name)===k);
+    if(mine.length){S.extra=S.extra.filter(x=>!mine.includes(x));save();toast(d.n+' entfernt')}
+    else{const c=find(d.n);addExtra(c?c.n:d.n,null,'');toast(d.n+(inRez?' zusätzlich auf der Liste':' auf der Liste'))}
     const y=window.scrollY;render();window.scrollTo(0,y)}
   else if(a==='addgo'){const v=$('#addin').value.trim();if(!v)return;const c=find(v);c?sheetQty(c.n):sheetNew(v)}
   else if(a==='newart')sheetNew(d.n);
